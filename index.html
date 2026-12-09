@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061d16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Holiday Movie Bingo</title>
 <meta name="description" content="A multiplayer bingo game for watching cheesy holiday TV movies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,8 +51,8 @@ h1 span{color:var(--gold)}
   <svg class="snowbg" id="snowbg" aria-hidden="true"></svg>
   <svg class="lights" id="lights" aria-hidden="true"></svg>
   <div class="head">
-    <h1>Bad Holiday Movie <span>Bingo</span><span class="rtag">Rated R</span></h1>
-    <div class="hbtns"><button class="btn rbtn" id="rBtn" aria-pressed="false">R mode</button><div class="me"><span class="dot" id="meDot"></span><b id="meName">You</b><button class="btn small" id="editMe">Change</button></div></div>
+    <h1 id="title">Bad Holiday Movie <span>Bingo</span><span class="rtag">Rated R</span></h1>
+    <div class="hbtns"><div class="me"><span class="dot" id="meDot"></span><b id="meName">You</b><button class="btn small" id="editMe">Change</button></div><div class="strip" id="strip" aria-hidden="true"></div></div>
   </div>
 </header>
 
@@ -186,8 +189,7 @@ input[type=text]::placeholder{color:#8fb0a5}
 </style>
 <style>
 .hbtns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.rbtn{border-radius:999px}
-.rbtn[aria-pressed=true]{background:#000;border-color:#ff4d5e;color:#ff4d5e}
+h1{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.r{--bg:#160b0e;--bg2:#24121a;--panel:#2a141c;--line:#55303c}
 body.r .top{background:linear-gradient(#0a0406,var(--bg))}
 body.r .card{background:#1a0a0f;box-shadow:0 0 0 6px #000,0 0 0 9px #ff4d5e,0 18px 40px rgba(0,0,0,.45)}
@@ -198,6 +200,40 @@ body.r .rtag{display:inline-block}
 .vote b{display:block;font:600 18px/1.2 Fredoka,sans-serif}
 .vote span{font-size:15px;color:var(--soft)}
 .vote.on{border-color:#ff4d5e}
+</style>
+<style>
+/* Phone polish: this is where the game gets played. */
+button,.tile{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tile,.btn,.pack{-webkit-user-select:none;user-select:none}
+.tile{hyphenate-limit-chars:8 3 3;-webkit-hyphenate-limit-before:3;-webkit-hyphenate-limit-after:3}
+.me{flex:none}
+.strip{display:none;gap:6px}
+.chip{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 10px;font-size:15px;min-height:40px}
+.chip b{color:var(--gold)}
+.chip.b{border-color:var(--gold)}
+.chip.away{opacity:.55}
+.toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+@media(max-width:899px){.strip{display:flex}.hbtns{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}.hbtns::-webkit-scrollbar{display:none}}
+@media(max-width:600px){
+  .top{padding:30px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+  .head{gap:8px}
+  h1{font-size:clamp(22px,7.2vw,30px);margin-top:6px;white-space:nowrap}
+  .rtag{font-size:12px;padding:3px 5px;margin-left:6px}
+  .me{padding:2px 3px 2px 10px;min-height:40px;font-size:15px}
+  .wrap{padding:8px max(6px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));gap:18px}
+  .card{margin:8px 5px 0;padding:7px}
+  .letters{margin-bottom:6px}
+  .orn{width:36px;font-size:20px}
+  .grid{grid-auto-rows:1fr}
+  .tile{min-height:max(74px,calc((100dvh - 330px)/5));padding:4px 2px;line-height:1.12}
+  .tile.free{min-height:0}
+  .under{margin-top:16px;padding:0 5px}
+  .under .grp{width:100%}
+  .under .grp .btn{flex:1}
+  .hint{padding:0 5px}
+  .panel{padding:16px 14px}
+  .dlg{padding:20px}
+}
 </style>
 <div class="ov" id="who" role="dialog" aria-modal="true" aria-labelledby="whoT">
   <form class="dlg" id="whoForm">
@@ -236,10 +272,10 @@ body.r .rtag{display:inline-block}
    These values are not secret; access is controlled by firestore.rules.
    While apiKey is empty the game runs in solo mode. */
 const FIREBASE_CONFIG={
-  apiKey:"",
-  authDomain:"",
-  projectId:"",
-  appId:""
+  apiKey:"AIzaSyDo8cTwVIVinhSRnIB0EwH5-a8Snc0_4K4",
+  authDomain:"holiday-movie-bingo-e8e9.firebaseapp.com",
+  projectId:"holiday-movie-bingo-e8e9",
+  appId:"1:377518133762:web:19c5cdba5c5bec27a10d1b"
 };
 
 const PACKS={
@@ -286,7 +322,7 @@ function render(){
   const n=S.marks.filter(Boolean).length-1;
   $("count").innerHTML=`${n} of 24 marked<small>${wl.length?`${wl.length} bingo${wl.length>1?"s":""}${n===24?" — blackout!":""}`:"Tap a square when it happens on screen."}</small>`;
   $("swapBtn").classList.toggle("on",swap);$("swapBtn").textContent=swap?"Tap a square to swap":"Swap a square";
-  $("rBtn").setAttribute("aria-pressed",!!S.rmode);document.body.classList.toggle("r",!!S.rmode);
+  document.body.classList.toggle("r",!!S.rmode);
   $("meName").textContent=S.name||"You";$("meDot").style.background=COLORS[S.color];
   renderHouse();renderPacks();renderPlayers();
 }
@@ -329,7 +365,7 @@ function renderHouse(){
 $("house").addEventListener("click",e=>{const b=e.target.closest(".x");if(!b)return;const c=S.custom.find(c=>c.id===b.dataset.id);if(c)unshareSquare(c);S.custom=S.custom.filter(c=>c.id!==b.dataset.id);save();render()});
 function renderPacks(){
   const hc=new Set([...S.custom.map(c=>c.t),...peerCustom.map(c=>c.t)]).size;
-  const list=[["r","R mode",PACKS.r.items.length],["p",PACKS.p.name,PACKS.p.items.length],["c",PACKS.c.name,PACKS.c.items.length],["f",PACKS.f.name,PACKS.f.items.length],["n",PACKS.n.name,PACKS.n.items.length],["h","House",hc]];
+  const list=[["p",PACKS.p.name,PACKS.p.items.length],["c",PACKS.c.name,PACKS.c.items.length],["f",PACKS.f.name,PACKS.f.items.length],["n",PACKS.n.name,PACKS.n.items.length],["h","House",hc]];
   $("packs").innerHTML=list.map(([k,n,c])=>`<button class="pack" aria-pressed="${k==="p"?S.packs.p!==false:k==="r"?!!S.rmode:!!S.packs[k]}" data-k="${k}">${n} <span>${c}</span></button>`).join("");
 }
 $("packs").addEventListener("click",e=>{const b=e.target.closest(".pack");if(!b)return;const k=b.dataset.k;if(k==="r"){toggleR();return}S.packs[k]=k==="p"?S.packs.p===false:!S.packs[k];if(!Object.values(S.packs).some(Boolean))S.packs.c=true;save();render()});
@@ -348,6 +384,7 @@ function renderPlayers(){
   const list=players();const winners=list.filter(p=>p.l>0&&p.b).sort((a,b)=>a.b-b.b);const first=winners[0];
   list.sort((a,b)=>(b.l-a.l)||(bits(b.m)-bits(a.m)));
   $("players").innerHTML=list.map(p=>{const k=bits(p.m&~(1<<12));return `<div class="pl${p===first?" lead":""}${p.away?" away":""}">${miniHTML(p.m)}<div><div class="pn"><span class="dot" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:${COLORS[p.c]}"></span>${esc(p.n)}${p.me?" <em>(you)</em>":""}${p.away?" <em>(away)</em>":""}</div><div class="ps">${k} of 24 marked${p===first?" · first to bingo":""}${p.v?" · voted to X-Mas":""}</div></div><span class="badge${p.l?" b":""}">${p.l?(p.l>1?p.l+"× BINGO":"BINGO"):"—"}</span></div>`}).join("");
+  $("strip").innerHTML=list.filter(p=>!p.me).map(p=>`<span class="chip${p.l?" b":""}${p.away?" away":""}"><span class="dot" style="background:${COLORS[p.c]}"></span>${esc(p.n)} <b>${p.l?"BINGO":bits(p.m&~(1<<12))}</b></span>`).join("");
   checkX(list);
 }
 function bits(v){let c=0;while(v){c+=v&1;v>>>=1}return c}
@@ -359,6 +396,14 @@ const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const mine=()=>({n:(S.name||"Player").slice(0,20),c:S.color,m:mask(S.marks),l:winLines(S.marks).length,b:S.bingoAt||0,v:!!S.vote,xa:S.xa||0,on:true,t:stamp()});
 function push(){if(meRef)meRef.set(mine()).catch(()=>{})}
 function leave(){if(meRef)meRef.set({...mine(),on:false}).catch(()=>{})}
+// On tab close the SDK write rarely gets out in time, so send a keepalive REST request as well.
+let idTok="";
+function leaveBeacon(){
+  leave();if(!meRef||!idTok)return;
+  const base=`projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`;
+  try{fetch(`https://firestore.googleapis.com/v1/${base}:commit`,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",Authorization:"Bearer "+idTok},
+    body:JSON.stringify({writes:[{update:{name:`${base}/${meRef.path}`,fields:{on:{booleanValue:false}}},updateMask:{fieldPaths:["on"]},updateTransforms:[{fieldPath:"t",setToServerValue:"REQUEST_TIME"}],currentDocument:{exists:true}}]})}).catch(()=>{})}catch(e){}
+}
 function shareSquare(c){
   if(!db||!uid)return;
   const ref=db.collection("games").doc(code).collection("squares").doc();
@@ -435,7 +480,11 @@ function lightsDraw(){
 const lro=new ResizeObserver(lightsDraw);lro.observe($("lights"));
 
 function toggleR(){S.rmode=!S.rmode;if(S.marks.filter(Boolean).length<=1){deal()}else{save();render()}toast(S.rmode?"R mode on. Spicy squares unlocked.":"R mode off. Back to family-friendly.")}
-$("rBtn").onclick=toggleR;
+// R mode has no visible switch: press and hold the title for 3 seconds.
+{let hold;const t=$("title"),stop=()=>clearTimeout(hold);
+t.addEventListener("pointerdown",()=>{stop();hold=setTimeout(toggleR,3000)});
+for(const ev of ["pointerup","pointerleave","pointercancel"])t.addEventListener(ev,stop);
+t.addEventListener("contextmenu",e=>e.preventDefault())}
 $("voteBtn").onclick=()=>{S.vote=!S.vote;save();render();if(S.vote)toast("Vote cast. A majority X-Mases the movie.")};
 $("xmasDeal").onclick=()=>{$("xmas").classList.remove("show");deal();toast("Fresh cards. Pick a better movie!")};
 $("xmasKeep").onclick=()=>$("xmas").classList.remove("show");
@@ -468,7 +517,8 @@ const startCode=location.hash.slice(1).toLowerCase();code=/^[a-z0-9][a-z0-9_.-]{
   enter(code);
   // Heartbeat keeps "t" fresh; players whose "t" goes stale show as away.
   setInterval(()=>{push();renderPlayers()},BEAT_MS);
-  addEventListener("pagehide",leave);
+  firebase.auth().onIdTokenChanged(u=>{if(u)u.getIdToken().then(t=>{idTok=t}).catch(()=>{})});
+  addEventListener("pagehide",leaveBeacon);
   addEventListener("visibilitychange",()=>{if(!document.hidden)push()});
 })();
 }
