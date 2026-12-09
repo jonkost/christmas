@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Movie Bingo</title>
+<meta name="description" content="A multiplayer bingo game for watching cheesy holiday TV movies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600;700&display=swap">
+<style>
+/* VOICE occasion: cozy, silly, game night on the couch
+   IDEA a holiday TV-movie bingo card under a string of lights on a snowy night
+   PICTURE the 5x5 card itself, ornament B-I-N-G-O letters, a wrapped-present free space
+   COLOUR evergreen night ground, snow-white tiles, cranberry marks, gold for wins
+   TYPE Fredoka for display, Atkinson Hyperlegible for everything you read
+   LAYOUT card left, players + add-a-square right on laptop; card first on phone */
+:root{color-scheme:dark;--bg:#0b2e24;--bg2:#103b2f;--panel:#14463a;--line:#2a6353;--ink:#fbf7ef;--soft:#cfe3da;--tile:#fffdf8;--tink:#1d2a26;--red:#c8102e;--red2:#9e0c24;--gold:#ffcc3d;--green:#2fa35a;--blue:#3d8ff0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:relative;background:linear-gradient(#061d16,var(--bg));padding:34px max(4vw,16px) 18px;overflow:hidden}
+.lights{position:absolute;left:0;right:0;top:0;height:40px;width:100%}
+.snowbg{position:absolute;inset:0;pointer-events:none}
+.head{position:relative;max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+h1{font:700 clamp(32px,5.4vw,50px)/1.05 Fredoka,system-ui,sans-serif;margin:8px 0 0;letter-spacing:-.01em;text-wrap:balance}
+h1 span{color:var(--gold)}
+.me{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px}
+.me b{font-weight:700}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 0 rgba(0,0,0,.25)}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 16px;font-weight:700}
+.btn:hover{background:#1a5545}
+.btn.small{min-height:36px;padding:4px 12px;border-radius:999px;font-size:15px}
+.btn.red{background:var(--red);border-color:var(--red2)}
+.btn.red:hover{background:#dd1636}
+.btn.gold{background:var(--gold);color:#3a2a00;border-color:#d9a91f}
+.btn.on{background:var(--gold);color:#3a2a00}
+</style>
+<header class="top">
+  <svg class="snowbg" id="snowbg" aria-hidden="true"></svg>
+  <svg class="lights" id="lights" aria-hidden="true"></svg>
+  <div class="head">
+    <h1>Bad Holiday Movie <span>Bingo</span><span class="rtag">Rated R</span></h1>
+    <div class="hbtns"><button class="btn rbtn" id="rBtn" aria-pressed="false">R mode</button><div class="me"><span class="dot" id="meDot"></span><b id="meName">You</b><button class="btn small" id="editMe">Change</button></div></div>
+  </div>
+</header>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:22px max(4vw,16px) 48px;display:grid;gap:24px}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+.card{background:#7a0c1e;border-radius:22px;padding:clamp(10px,2vw,18px);box-shadow:0 0 0 6px #5c0816,0 0 0 9px var(--gold),0 18px 40px rgba(0,0,0,.35);margin:10px 9px 0}
+.letters,.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1vw,9px)}
+.letters{margin-bottom:clamp(6px,1.2vw,12px)}
+.orn{position:relative;justify-self:center;width:clamp(40px,9vw,58px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 clamp(22px,4.6vw,32px)/1 Fredoka,sans-serif;color:#fff;box-shadow:inset -6px -8px 0 rgba(0,0,0,.22),inset 5px 5px 0 rgba(255,255,255,.25)}
+.orn::before{content:"";position:absolute;top:-7px;width:12px;height:8px;border-radius:2px;background:var(--gold)}
+.tile{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--tile);color:var(--tink);padding:5px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:clamp(13px,1.7vw,16px);line-height:1.15;hyphens:auto;overflow-wrap:break-word;box-shadow:inset 0 -4px 0 #e6dfd0;transition:transform .12s}
+.tile:active{transform:scale(.96)}
+.tile.mk{background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 var(--red2)}
+.tile.mk::after{content:"";position:absolute;top:5px;right:5px;width:16px;height:16px;background:var(--gold);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.tile.win{box-shadow:0 0 0 3px var(--gold),0 0 14px var(--gold)}
+.tile.free{background:#1f7a46;color:#fff;box-shadow:inset 0 -4px 0 #145c33;padding:0}
+.tile.free svg{width:78%;height:78%}
+@media(max-width:600px){.wrap{padding-left:10px;padding-right:10px}.card{margin:8px 6px 0;padding:8px;border-radius:16px}.letters,.grid{gap:4px}.tile{aspect-ratio:auto;min-height:76px;padding:5px 3px;font-size:13px;letter-spacing:-.01em;overflow-wrap:anywhere;border-radius:9px}.tile.mk::after{width:11px;height:11px;top:3px;right:3px}.tile.free{min-height:76px}}
+.swapping .tile:not(.free){outline:3px dashed var(--gold);outline-offset:-3px}
+.under{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:20px}
+.under .grp{display:flex;flex-wrap:wrap;gap:10px}
+.count{font:600 20px/1.2 Fredoka,sans-serif}
+.count small{display:block;font:15px/1.3 "Atkinson Hyperlegible",sans-serif;color:var(--soft)}
+.hint{color:var(--soft);font-size:15px;margin:10px 0 0}
+.hint b{color:var(--gold)}
+</style>
+<main class="wrap">
+  <section aria-label="Your bingo card">
+    <div class="card">
+      <div class="letters" aria-hidden="true">
+        <div class="orn" style="background:var(--red)">B</div><div class="orn" style="background:var(--gold);color:#3a2a00">I</div><div class="orn" style="background:var(--green)">N</div><div class="orn" style="background:var(--blue)">G</div><div class="orn" style="background:#b04fd6">O</div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="under">
+      <div class="count" id="count">0 of 24 marked<small>Tap a square when it happens on screen.</small></div>
+      <div class="grp">
+        <button class="btn" id="swapBtn">Swap a square</button>
+        <button class="btn red" id="newBtn">New card</button>
+      </div>
+    </div>
+    <p class="hint" id="hint">Tap a marked square again to unmark it. Five in a row, column or diagonal is <b>BINGO</b>.</p>
+  </section>
+
+<style>
+.side{display:grid;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.panel h2{font:600 24px/1.1 Fredoka,sans-serif;margin:0 0 4px}
+.panel p{margin:0 0 12px;color:var(--soft);font-size:15px}
+.status{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);margin-bottom:12px}
+.pulse{width:10px;height:10px;border-radius:50%;background:#7c8f88}
+.pulse.live{background:#5ee08a;box-shadow:0 0 0 4px rgba(94,224,138,.2)}
+.players{display:grid;gap:10px}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:10px 12px}
+.pl.lead{box-shadow:0 0 0 2px var(--gold)}
+.pl.away{opacity:.6}
+.mini{display:grid;grid-template-columns:repeat(5,9px);gap:2px}
+.mini i{width:9px;height:9px;border-radius:2px;background:#2d5a4d}
+.mini i.on{background:var(--red)}
+.mini i.fr{background:var(--green)}
+.pn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn em{font-style:normal;font-weight:400;color:var(--soft);font-size:14px}
+.ps{font-size:14px;color:var(--soft)}
+.badge{font:600 16px/1 Fredoka,sans-serif;white-space:nowrap;padding:8px 10px;border-radius:10px;background:#0b2e24;color:var(--soft)}
+.badge.b{background:var(--gold);color:#3a2a00}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1 1 180px}
+input[type=text]{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0b2e24;color:var(--ink);padding:8px 12px;font-size:16px}
+input[type=text]::placeholder{color:#8fb0a5}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--gold)}
+.house{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.house li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--bg2);border-radius:10px;padding:6px 6px 6px 12px;font-size:15px}
+.house li em{font-style:normal;color:var(--soft);font-size:13px;white-space:nowrap}
+.x{min-width:36px;min-height:36px;border:0;border-radius:8px;background:transparent;color:var(--soft);font-size:20px}
+.x:hover{background:#0b2e24;color:#fff}
+.packs{display:flex;flex-wrap:wrap;gap:8px}
+.pack{min-height:44px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);padding:6px 14px;font-weight:700;font-size:15px}
+.pack[aria-pressed=true]{background:var(--ink);color:var(--tink);border-color:var(--ink)}
+.pack span{font-weight:400;opacity:.75}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+</style>
+  <aside class="side">
+    <section class="panel" aria-label="Players">
+      <h2>Who's winning</h2>
+      <div class="status"><span class="pulse" id="pulse"></span><span id="statusTxt">Connecting…</span></div>
+      <div class="players" id="players"></div>
+      <div class="vote" id="voteBox">
+        <div><b>Too bad to finish?</b><span id="voteTxt">Vote to X-Mas this movie.</span></div>
+        <button class="btn red" id="voteBtn">X-Mas it</button>
+      </div>
+      <p class="note" style="margin-top:14px">Game code: <b id="codeShow">main</b>. Players with the same code see each other.</p>
+      <div class="row">
+        <input type="text" id="codeIn" maxlength="24" placeholder="Game code, e.g. kost-family" autocomplete="off">
+        <button class="btn" id="codeBtn">Join</button>
+      </div>
+      <button class="btn gold" id="inviteBtn" style="width:100%;margin-top:10px">Copy invite link</button>
+    </section>
+
+    <section class="panel" aria-label="Add a square">
+      <h2>Add a square</h2>
+      <p>Spot a new cliché? Add it. Everyone in the game gets it too.</p>
+      <form class="row" id="addForm">
+        <input type="text" id="addIn" maxlength="50" placeholder="e.g. Ex shows up at the tree lighting" autocomplete="off">
+        <button class="btn gold" type="submit">Add</button>
+      </form>
+      <label class="chk"><input type="checkbox" id="putNow" checked> Put it on my card right now</label>
+      <ul class="house" id="house"></ul>
+    </section>
+
+    <section class="panel" aria-label="Square packs">
+      <h2>Square packs</h2>
+      <p>"Our picks" go on every card. The other packs fill the rest. Changes apply to your next new card.</p>
+      <div class="packs" id="packs"></div>
+    </section>
+  </aside>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(3,15,11,.78);display:none;place-items:center;padding:16px;z-index:20}
+.ov.show{display:grid}
+.dlg{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 0 0 4px var(--gold)}
+.dlg h2{font:700 30px/1.1 Fredoka,sans-serif;margin:0 0 6px}
+.dlg p{color:var(--soft);margin:0 0 16px}
+.dlg input{width:100%}
+.colors{display:flex;gap:12px;margin:16px 0 20px}
+.cbtn{width:44px;height:44px;border-radius:50%;border:3px solid transparent;box-shadow:inset -5px -6px 0 rgba(0,0,0,.25)}
+.cbtn[aria-pressed=true]{border-color:#fff}
+.big{font:700 clamp(56px,14vw,96px)/1 Fredoka,sans-serif;color:var(--gold);margin:0;text-align:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#3a2a00;font-weight:700;padding:12px 18px;border-radius:14px;z-index:30;display:none;max-width:calc(100% - 32px);text-align:center}
+.flake{position:fixed;top:-20px;color:#fff;z-index:25;pointer-events:none;animation:fall 2.8s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(240deg)}}
+</style>
+<style>
+.hbtns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rbtn{border-radius:999px}
+.rbtn[aria-pressed=true]{background:#000;border-color:#ff4d5e;color:#ff4d5e}
+body.r{--bg:#160b0e;--bg2:#24121a;--panel:#2a141c;--line:#55303c}
+body.r .top{background:linear-gradient(#0a0406,var(--bg))}
+body.r .card{background:#1a0a0f;box-shadow:0 0 0 6px #000,0 0 0 9px #ff4d5e,0 18px 40px rgba(0,0,0,.45)}
+body.r h1 span{color:#ff4d5e}
+.rtag{display:none;vertical-align:middle;margin-left:10px;font:700 16px/1 Fredoka,sans-serif;color:#ff4d5e;border:2px solid #ff4d5e;border-radius:8px;padding:4px 8px}
+body.r .rtag{display:inline-block}
+.vote{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;padding:12px;border-radius:14px;border:2px dashed var(--line)}
+.vote b{display:block;font:600 18px/1.2 Fredoka,sans-serif}
+.vote span{font-size:15px;color:var(--soft)}
+.vote.on{border-color:#ff4d5e}
+</style>
+<div class="ov" id="who" role="dialog" aria-modal="true" aria-labelledby="whoT">
+  <form class="dlg" id="whoForm">
+    <h2 id="whoT">Who's playing?</h2>
+    <p>Your name shows on everyone's scoreboard.</p>
+    <input type="text" id="nameIn" maxlength="20" placeholder="Your name" autocomplete="off" required>
+    <div class="colors" id="colors"></div>
+    <button class="btn red" type="submit" style="width:100%">Deal my card</button>
+  </form>
+</div>
+<div class="ov" id="bingo" role="dialog" aria-modal="true" aria-labelledby="bingoT">
+  <div class="dlg" style="text-align:center">
+    <p class="big" id="bingoT">BINGO!</p>
+    <p id="bingoMsg" style="margin-top:10px">Cue the snow and the last-minute kiss.</p>
+    <button class="btn gold" id="bingoOk" style="width:100%">Keep playing</button>
+  </div>
+</div>
+<div class="ov" id="xmas" role="dialog" aria-modal="true" aria-labelledby="xmasT">
+  <div class="dlg" style="text-align:center;box-shadow:0 0 0 4px #ff4d5e">
+    <svg viewBox="0 0 200 130" width="200" height="130" aria-hidden="true" style="display:block;margin:0 auto 6px"><path d="M80 14l20 18 20-18" fill="none" stroke="#cfe3da" stroke-width="4" stroke-linecap="round"/><rect x="30" y="32" width="140" height="92" rx="14" fill="#2b4a40"/><rect x="42" y="42" width="98" height="72" rx="8" fill="#0b2e24"/><circle cx="155" cy="56" r="6" fill="#ffcc3d"/><circle cx="155" cy="76" r="6" fill="#cfe3da"/><path d="M52 50l78 56M130 50l-78 56" stroke="#ff4d5e" stroke-width="12" stroke-linecap="round"/></svg>
+    <p class="big" id="xmasT" style="color:#ff4d5e;font-size:clamp(44px,11vw,72px)">X-MAS'D!</p>
+    <p style="margin-top:10px">The votes are in. This movie is off the air.</p>
+    <button class="btn gold" id="xmasDeal" style="width:100%">Deal fresh cards for the next movie</button>
+    <button class="btn" id="xmasKeep" style="width:100%;margin-top:10px">Keep watching anyway</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+/* ---- PASTE YOUR FIREBASE CONFIG HERE ----
+   Firebase console → Project settings → Your apps → web app (</>).
+   These values are not secret; access is controlled by firestore.rules.
+   While apiKey is empty the game runs in solo mode. */
+const FIREBASE_CONFIG={
+  apiKey:"",
+  authDomain:"",
+  projectId:"",
+  appId:""
+};
+
+const PACKS={
+r:{name:"R mode",items:["Shirtless wood chopping", "Spiked eggnog appears", "Someone is clearly hungover", "\"Nice buns\" bakery joke", "Innuendo about his log", "Hot tub scene", "Bearskin rug by the fire", "Lingering hand-warming", "Kiss with actual passion", "Flirty Mrs. Claus", "Tight elf costume", "\"I've been naughty\"", "Morning after in his flannel", "Wine mom energy", "Shots at the town bar", "Sexy Santa outfit", "Slow parka unzip", "Mistletoe used on purpose", "Bleeped or almost-curse", "Workout scene in a tank top", "\"Stuff my stocking\" joke", "Ex is a total jerk", "Sleeping-arrangements drama", "One bed at the inn"]},
+p:{name:"Our picks",items:["Big-city career woman goes home", "Small-town bakery or café", "Flannel-wearing hometown hunk", "Fake relationship turns real", "Snow starts during the kiss", "Ugly sweater moment", "Hot cocoa with marshmallows", "Gingerbread house contest", "Ice skating scene", "Tree lighting ceremony", "Dad jokes", "Horrible acting", "Cute animals"]},
+c:{name:"Classic",items:["Town festival is in danger","Family inn must be saved","Greedy developer wants the land","Old man might be Santa","Kid plays matchmaker","Widowed dad","Snooty city boyfriend","Dumped right before Christmas","Flour fight while baking","Sleigh or carriage ride","Almost-kiss gets interrupted","Third-act misunderstanding","Runs through town to confess","Secret prince or royal","Christmas wish comes true","Ornament with a backstory","\"True meaning of Christmas\"","Carolers appear","Town gazebo scene","Snowball fight","Cut down a tree together","Wise grandma gives advice","Holiday market stroll","Promotion vs. true love"]},
+f:{name:"Funny",items:["Fake snow is obviously fake","No breath in the \"cold\"","Coffee cup is clearly empty","Scarf worn indoors","Nobody seems to work","Laptop closed, job forgotten","Same extras in every scene","Dog steals the scene","Someone says \"Christmas magic\"","Holiday pun name (Holly, Noel, Nick)","Town has one of every shop","Obvious product placement","\"I don't do Christmas\"","Montage to a cover song","Flour on someone's nose","Mistletoe \"accident\"","Ominous ignored phone call","Shoveling with no snow on it","First kiss in final 2 minutes","Lumberjack has perfect hair","Food is never actually eaten","Way too many twinkle lights","Best friend only gives advice","Hair perfect after a storm","Everyone owns a giant house","Christmas is in 3 days. Somehow."]},
+n:{name:"Fresh",items:["Influencer or dating-app plot","Podcast or vlog subplot","Christmas time loop","Body or life swap","Working remote from small town","Baking competition show","Rival bakers fall in love","Holiday reality TV show","Matchmaking algorithm","Pickleball shows up","Hanukkah or Kwanzaa nod","Christmas tree farm","Ex shows up unexpectedly","Reluctant brand ambassador","Cozy whodunit mystery","High-school sweetheart returns","Holiday cruise or getaway","House flip or renovation","Video goes viral","Grandkid sets up grandparent","Charcuterie board","Fancy oat-milk latte order","Holiday wedding planner","Two single parents","Smart speaker gag"]}
+};
+const COLORS=["#c8102e","#ffcc3d","#2fa35a","#3d8ff0","#b04fd6"];
+const LINES=[];for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(j=>i*5+j));LINES.push([0,1,2,3,4].map(j=>j*5+i))}LINES.push([0,6,12,18,24],[4,8,12,16,20]);
+const AWAY_MS=5*60e3,GONE_MS=6*3600e3,BEAT_MS=2*60e3;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clean=s=>String(s||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,"").trim();
+let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false};
+let swap=false,db=null,uid=null,meRef=null,unsubs=[],peers=[],peerCustom=[],code="main",lastLines={},armed=false;
+
+function load(){try{const d=JSON.parse(localStorage.getItem("hmb1")||"null");if(d&&d.card&&d.card.length===25)S=Object.assign(S,d)}catch(e){}}
+function store(){try{localStorage.setItem("hmb1",JSON.stringify(S))}catch(e){}}
+function save(){store();push()}
+function pool(excl){
+  const out=[];for(const k of ["c","f","n"])if(S.packs[k])out.push(...PACKS[k].items);
+  if(S.packs.p===false)out.push(...PACKS.p.items);
+  if(S.rmode)out.push(...PACKS.r.items);
+  if(S.packs.h){out.push(...S.custom.map(c=>c.t),...peerCustom.map(c=>c.t))}
+  const set=new Set(excl||[]);let p=[...new Set(out)].filter(t=>!set.has(t));
+  if(p.length<24){const all=[...PACKS.p.items,...PACKS.c.items,...PACKS.f.items,...PACKS.n.items].filter(t=>!set.has(t)&&!p.includes(t));p=p.concat(all)}
+  return p;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function build(){const fav=S.packs.p===false?[]:shuffle(PACKS.p.items.slice()).slice(0,24);const need=24-fav.length;let fill=S.rmode?shuffle(PACKS.r.items.filter(t=>!fav.includes(t))).slice(0,need):[];fill=fill.concat(shuffle(pool(fav.concat(fill))).slice(0,need-fill.length));const p=shuffle(fav.concat(fill));p.splice(12,0,"FREE");return p}
+function deal(){const p=build();S.card=p;S.marks=p.map((_,i)=>i===12);S.bingoAt=0;lastWin=0;save();render()}
+function winLines(m){return LINES.filter(l=>l.every(i=>m[i]))}
+let lastWin=0;
+const SHY={Christmas:"Christ-mas",Matchmaking:"Match-mak-ing",Promotion:"Pro-mo-tion",Hanukkah:"Ha-nuk-kah",Charcuterie:"Char-cu-te-rie",Gingerbread:"Gin-ger-bread",Influencer:"In-flu-enc-er",Ominous:"Om-i-nous",Obvious:"Ob-vi-ous",Reluctant:"Re-luc-tant",Lumberjack:"Lum-ber-jack",Everyone:"Every-one",Grandkid:"Grand-kid",Ornament:"Or-na-ment",Working:"Work-ing",Holiday:"Hol-i-day",Snowball:"Snow-ball"};
+const tileText=t=>esc(t).replace(/[A-Z][a-z]{6,}/g,w=>SHY[w]?SHY[w].replace(/-/g,"&shy;"):w);
+
+const GIFT='<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="10" y="24" width="40" height="28" rx="3" fill="#fffdf8"/><rect x="8" y="18" width="44" height="10" rx="3" fill="#ffffff"/><rect x="27" y="18" width="6" height="34" fill="#c8102e"/><path d="M30 18c-6-10-16-8-12-2 2 3 8 2 12 2zM30 18c6-10 16-8 12-2-2 3-8 2-12 2z" fill="#ffcc3d"/><text x="30" y="44" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="10" fill="#1f7a46">FREE</text></svg>';
+function render(){
+  const g=$("grid");const wl=winLines(S.marks);const win=new Set(wl.flat());
+  g.className="grid"+(swap?" swapping":"");
+  g.innerHTML=S.card.map((t,i)=>i===12?`<button class="tile free${win.has(12)?" win":""}" aria-label="Free space" data-i="12">${GIFT}</button>`:`<button class="tile${S.marks[i]?" mk":""}${win.has(i)?" win":""}" aria-pressed="${!!S.marks[i]}" data-i="${i}">${tileText(t)}</button>`).join("");
+  const n=S.marks.filter(Boolean).length-1;
+  $("count").innerHTML=`${n} of 24 marked<small>${wl.length?`${wl.length} bingo${wl.length>1?"s":""}${n===24?" — blackout!":""}`:"Tap a square when it happens on screen."}</small>`;
+  $("swapBtn").classList.toggle("on",swap);$("swapBtn").textContent=swap?"Tap a square to swap":"Swap a square";
+  $("rBtn").setAttribute("aria-pressed",!!S.rmode);document.body.classList.toggle("r",!!S.rmode);
+  $("meName").textContent=S.name||"You";$("meDot").style.background=COLORS[S.color];
+  renderHouse();renderPacks();renderPlayers();
+}
+$("grid").addEventListener("click",e=>{
+  const b=e.target.closest(".tile");if(!b)return;const i=+b.dataset.i;if(i===12)return;
+  if(swap){const p=pool(S.card);S.card[i]=p[Math.floor(Math.random()*p.length)];S.marks[i]=false;swap=false;save();render();return}
+  S.marks[i]=!S.marks[i];
+  const wl=winLines(S.marks);
+  if(wl.length&&!S.bingoAt)S.bingoAt=Date.now();
+  if(!wl.length)S.bingoAt=0;
+  if(wl.length>lastWin)celebrate(wl.length);
+  lastWin=wl.length;save();render();
+});
+$("swapBtn").onclick=()=>{swap=!swap;render()};
+$("newBtn").onclick=()=>{
+  const b=$("newBtn");if(!armed){armed=true;b.textContent="Tap again to deal";setTimeout(()=>{armed=false;b.textContent="New card"},3000);return}
+  armed=false;b.textContent="New card";deal();toast("Fresh card dealt. Good luck!");
+};
+
+function celebrate(n){
+  $("bingoMsg").textContent=n>1?`That's ${n} bingos. Someone get this player a hot cocoa.`:"Cue the snow and the last-minute kiss.";
+  $("bingo").classList.add("show");$("bingoOk").focus();
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  for(let k=0;k<40;k++){const f=document.createElement("span");f.className="flake";f.textContent="❄";f.style.left=Math.random()*100+"vw";f.style.fontSize=(14+Math.random()*22)+"px";f.style.animationDelay=Math.random()*.8+"s";document.body.appendChild(f);setTimeout(()=>f.remove(),3800)}
+}
+$("bingoOk").onclick=()=>$("bingo").classList.remove("show");
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",3500)}
+
+$("addForm").addEventListener("submit",e=>{
+  e.preventDefault();const t=clean($("addIn").value).slice(0,50);if(!t)return;
+  if(!S.custom.some(c=>c.t===t)){const c={id:Date.now().toString(36),t};S.custom.push(c);shareSquare(c)}
+  if($("putNow").checked){const open=S.card.map((_,i)=>i).filter(i=>i!==12&&!S.marks[i]);if(open.length&&!S.card.includes(t)){S.card[open[Math.floor(Math.random()*open.length)]]=t}}
+  $("addIn").value="";save();render();toast("Added: "+t);
+});
+function renderHouse(){
+  const mine=S.custom.map(c=>`<li><span>${esc(c.t)}</span><button class="x" aria-label="Remove ${esc(c.t)}" data-id="${esc(c.id)}">×</button></li>`);
+  const theirs=peerCustom.filter(p=>!S.custom.some(c=>c.t===p.t)).map(c=>`<li><span>${esc(c.t)}</span><em>from ${esc(c.from)}</em></li>`);
+  $("house").innerHTML=mine.concat(theirs).join("")||`<li style="background:none;padding:0;color:var(--soft)">No house squares yet.</li>`;
+}
+$("house").addEventListener("click",e=>{const b=e.target.closest(".x");if(!b)return;const c=S.custom.find(c=>c.id===b.dataset.id);if(c)unshareSquare(c);S.custom=S.custom.filter(c=>c.id!==b.dataset.id);save();render()});
+function renderPacks(){
+  const hc=new Set([...S.custom.map(c=>c.t),...peerCustom.map(c=>c.t)]).size;
+  const list=[["r","R mode",PACKS.r.items.length],["p",PACKS.p.name,PACKS.p.items.length],["c",PACKS.c.name,PACKS.c.items.length],["f",PACKS.f.name,PACKS.f.items.length],["n",PACKS.n.name,PACKS.n.items.length],["h","House",hc]];
+  $("packs").innerHTML=list.map(([k,n,c])=>`<button class="pack" aria-pressed="${k==="p"?S.packs.p!==false:k==="r"?!!S.rmode:!!S.packs[k]}" data-k="${k}">${n} <span>${c}</span></button>`).join("");
+}
+$("packs").addEventListener("click",e=>{const b=e.target.closest(".pack");if(!b)return;const k=b.dataset.k;if(k==="r"){toggleR();return}S.packs[k]=k==="p"?S.packs.p===false:!S.packs[k];if(!Object.values(S.packs).some(Boolean))S.packs.c=true;save();render()});
+
+function mask(m){let v=0;m.forEach((x,i)=>{if(x)v|=1<<i});return v}
+function miniHTML(v){let h="";for(let i=0;i<25;i++)h+=`<i class="${i===12?"fr":(v>>i)&1?"on":""}"></i>`;return `<div class="mini" aria-hidden="true">${h}</div>`}
+function players(){
+  const meWl=winLines(S.marks).length,now=Date.now();
+  const list=[{me:true,n:S.name||"You",c:S.color,m:mask(S.marks),l:meWl,b:S.bingoAt,v:!!S.vote,xa:S.xa||0}];
+  for(const q of peers){if(q.id===uid||typeof q.n!=="string")continue;
+    const age=now-(q.t&&q.t.toMillis?q.t.toMillis():now);if(age>GONE_MS)continue;
+    list.push({me:false,id:q.id,n:clean(q.n).slice(0,20)||"Player",c:Math.max(0,Math.min(4,q.c|0)),m:q.m|0,l:Math.max(0,Math.min(12,q.l|0)),b:+q.b||0,v:!!q.v,xa:+q.xa||0,away:q.on===false||age>AWAY_MS})}
+  return list;
+}
+function renderPlayers(){
+  const list=players();const winners=list.filter(p=>p.l>0&&p.b).sort((a,b)=>a.b-b.b);const first=winners[0];
+  list.sort((a,b)=>(b.l-a.l)||(bits(b.m)-bits(a.m)));
+  $("players").innerHTML=list.map(p=>{const k=bits(p.m&~(1<<12));return `<div class="pl${p===first?" lead":""}${p.away?" away":""}">${miniHTML(p.m)}<div><div class="pn"><span class="dot" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:${COLORS[p.c]}"></span>${esc(p.n)}${p.me?" <em>(you)</em>":""}${p.away?" <em>(away)</em>":""}</div><div class="ps">${k} of 24 marked${p===first?" · first to bingo":""}${p.v?" · voted to X-Mas":""}</div></div><span class="badge${p.l?" b":""}">${p.l?(p.l>1?p.l+"× BINGO":"BINGO"):"—"}</span></div>`}).join("");
+  checkX(list);
+}
+function bits(v){let c=0;while(v){c+=v&1;v>>>=1}return c}
+
+/* ---- Live sync: Cloud Firestore + anonymous auth ----
+   games/{code}/players/{uid}  one summary doc per player
+   games/{code}/squares/{id}   house squares, {t, by, n, ts} */
+const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
+const mine=()=>({n:(S.name||"Player").slice(0,20),c:S.color,m:mask(S.marks),l:winLines(S.marks).length,b:S.bingoAt||0,v:!!S.vote,xa:S.xa||0,on:true,t:stamp()});
+function push(){if(meRef)meRef.set(mine()).catch(()=>{})}
+function leave(){if(meRef)meRef.set({...mine(),on:false}).catch(()=>{})}
+function shareSquare(c){
+  if(!db||!uid)return;
+  const ref=db.collection("games").doc(code).collection("squares").doc();
+  c.k=ref.id;c.g=code;
+  ref.set({t:c.t.slice(0,50),by:uid,n:(S.name||"Player").slice(0,20),ts:stamp()}).catch(()=>{});
+}
+function unshareSquare(c){if(db&&c.k&&c.g)db.collection("games").doc(c.g).collection("squares").doc(c.k).delete().catch(()=>{})}
+function onPlayers(snap){
+  peers=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+  for(const q of peers){if(q.id===uid||typeof q.n!=="string")continue;
+    const l=Math.max(0,q.l|0);if(lastLines[q.id]!==undefined&&l>lastLines[q.id])toast(`${clean(q.n).slice(0,20)||"Player"} got BINGO!`);lastLines[q.id]=l}
+  render();
+  if(snap.metadata.fromCache){setStatus(false,"Reconnecting…");return}
+  const others=players().filter(p=>!p.me&&!p.away).length;
+  setStatus(true,others?`Live — ${others+1} players in this game`:"Live — waiting for others to join");
+}
+function onSquares(snap){
+  const own=new Map(),pc=[],seen=new Set();
+  snap.docs.forEach(d=>{const q=d.data();const s=clean(q.t).slice(0,50);if(!s)return;
+    if(q.by===uid){if(!own.has(s))own.set(s,d.id);return}
+    if(!seen.has(s)){seen.add(s);pc.push({t:s,from:clean(q.n).slice(0,20)||"Player"})}});
+  peerCustom=pc;
+  // Squares added while solo or in another game get shared with this one.
+  let changed=false;
+  for(const c of S.custom.slice(-30)){const k=own.get(c.t);
+    if(k){if(c.k!==k||c.g!==code){c.k=k;c.g=code;changed=true}}
+    else if(c.g!==code&&!snap.metadata.fromCache){shareSquare(c);changed=true}}
+  if(changed)store();
+  render();
+}
+function setStatus(live,txt){$("pulse").className="pulse"+(live?" live":"");$("statusTxt").textContent=txt}
+function enter(c){
+  const next=/^[a-z0-9][a-z0-9_.-]{0,23}$/.test(c)?c:"main";
+  if(next===code&&meRef)return;
+  if(meRef)leave();
+  code=next;$("codeShow").textContent=code;
+  if(!db||!uid)return;
+  unsubs.forEach(u=>u());unsubs=[];
+  lastLines={};peers=[];peerCustom=[];
+  const g=db.collection("games").doc(code);
+  meRef=g.collection("players").doc(uid);
+  const fail=()=>setStatus(false,"Playing solo — can't reach the live game");
+  unsubs.push(g.collection("players").onSnapshot(onPlayers,fail));
+  unsubs.push(g.collection("squares").orderBy("ts","desc").limit(100).onSnapshot(onSquares,fail));
+  push();render();
+}
+$("codeBtn").onclick=()=>{const c=clean($("codeIn").value).toLowerCase().replace(/\s+/g,"-");if(!c)return;try{location.hash=c}catch(e){}enter(c);$("codeIn").value=""};
+$("codeIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("codeBtn").click()});
+addEventListener("hashchange",()=>enter(location.hash.slice(1).toLowerCase()));
+$("inviteBtn").onclick=async()=>{
+  const u=location.origin+location.pathname+"#"+code;
+  try{await navigator.clipboard.writeText(u);toast("Invite link copied")}catch(e){prompt("Copy this invite link:",u)}
+};
+
+function openWho(){
+  $("nameIn").value=S.name;
+  $("colors").innerHTML=COLORS.map((c,i)=>`<button type="button" class="cbtn" style="background:${c}" aria-label="Colour ${i+1}" aria-pressed="${S.color===i}" data-c="${i}"></button>`).join("");
+  $("who").classList.add("show");setTimeout(()=>$("nameIn").focus(),50);
+}
+$("colors").addEventListener("click",e=>{const b=e.target.closest(".cbtn");if(!b)return;S.color=+b.dataset.c;[...$("colors").children].forEach(x=>x.setAttribute("aria-pressed",x===b))});
+$("whoForm").addEventListener("submit",e=>{e.preventDefault();const n=clean($("nameIn").value).slice(0,20);if(!n)return;S.name=n;S.seen=true;$("who").classList.remove("show");if(!S.card.length)deal();else{save();render()}});
+$("editMe").onclick=openWho;
+
+function lightsDraw(){
+  const s=$("lights");const W=s.clientWidth||800;const n=Math.max(8,Math.round(W/46));const step=W/n;let d=`M0 8`;let b="";
+  for(let i=0;i<=n;i++){const x=i*step;d+=` Q${x-step/2} 26 ${x} 8`}
+  const cols=["#ff4d5e","#ffd84a","#4fe08a","#5aa8ff","#d07af0"];
+  for(let i=0;i<n;i++){const x=i*step+step/2;const c=cols[i%5];b+=`<g transform="translate(${x} 17)"><rect x="-3.5" y="0" width="7" height="5" rx="1" fill="#2a3b35"/><ellipse cx="0" cy="13" rx="6" ry="9" fill="${c}"/><ellipse cx="-2" cy="10" rx="1.6" ry="3" fill="#fff" opacity=".6"/><circle cx="0" cy="13" r="13" fill="${c}" opacity=".18"/></g>`}
+  s.innerHTML=`<path d="${d}" fill="none" stroke="#2a3b35" stroke-width="2"/>${b}`;
+  const sb=$("snowbg");const H=sb.clientHeight||160;let f="",seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  for(let i=0;i<Math.round(W/14);i++)f+=`<circle cx="${(rnd()*W).toFixed(1)}" cy="${(40+rnd()*(H-40)).toFixed(1)}" r="${(0.8+rnd()*2).toFixed(1)}" fill="#fff" opacity="${(0.25+rnd()*.5).toFixed(2)}"/>`;
+  sb.innerHTML=f;
+}
+const lro=new ResizeObserver(lightsDraw);lro.observe($("lights"));
+
+function toggleR(){S.rmode=!S.rmode;if(S.marks.filter(Boolean).length<=1){deal()}else{save();render()}toast(S.rmode?"R mode on. Spicy squares unlocked.":"R mode off. Back to family-friendly.")}
+$("rBtn").onclick=toggleR;
+$("voteBtn").onclick=()=>{S.vote=!S.vote;save();render();if(S.vote)toast("Vote cast. A majority X-Mases the movie.")};
+$("xmasDeal").onclick=()=>{$("xmas").classList.remove("show");deal();toast("Fresh cards. Pick a better movie!")};
+$("xmasKeep").onclick=()=>$("xmas").classList.remove("show");
+function checkX(list){
+  const act=list.filter(p=>!p.away);const n=act.length,v=act.filter(p=>p.v).length,need=Math.floor(n/2)+1;
+  $("voteTxt").textContent=v?`${v} of ${n} voted. ${need} needed.`:`${need} of ${n} vote${need>1?"s":""} X-Mases this movie.`;
+  $("voteBtn").textContent=S.vote?"Take back my vote":"X-Mas it";
+  $("voteBox").classList.toggle("on",!!S.vote);
+  const now=Date.now(),quiet=now-(S.xSeen||0)>60e3;
+  const px=Math.max(0,...list.filter(p=>!p.me).map(p=>p.xa||0));
+  if(quiet&&v>0&&v>=need)fireX(now);
+  else if(quiet&&px>(S.xSeen||0)&&Math.abs(now-px)<5*60e3)fireX(px);
+}
+function fireX(at){S.xSeen=at;S.xa=at;S.vote=false;store();$("xmas").classList.add("show");setTimeout(()=>{push();render()},0)}
+
+load();
+if(!S.card.length){const p=build();S.card=p;S.marks=p.map((_,i)=>i===12)}
+lastWin=winLines(S.marks).length;
+render();
+if(!S.seen)openWho();
+setStatus(false,"Connecting…");
+const startCode=location.hash.slice(1).toLowerCase();code=/^[a-z0-9][a-z0-9_.-]{0,23}$/.test(startCode)?startCode:"main";$("codeShow").textContent=code;
+(async()=>{
+  if(!FIREBASE_CONFIG.apiKey||!window.firebase){setStatus(false,"Playing solo — live scores aren't set up yet");return}
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const cred=await firebase.auth().signInAnonymously();
+    uid=cred.user.uid;db=firebase.firestore();
+  }catch(e){console.warn("Live sync unavailable:",e);setStatus(false,"Playing solo — live scores unavailable");return}
+  enter(code);
+  // Heartbeat keeps "t" fresh; players whose "t" goes stale show as away.
+  setInterval(()=>{push();renderPlayers()},BEAT_MS);
+  addEventListener("pagehide",leave);
+  addEventListener("visibilitychange",()=>{if(!document.hidden)push()});
+})();
+}
+</script>
+</body>
+</html>

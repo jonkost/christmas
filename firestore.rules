@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Holiday Movie Bingo
+// Signed-in (anonymous) users can read a game. Each player can write only
+// their own player doc; a house square can be created or deleted only by the
+// player who added it. Names are capped at 20 characters, squares at 50.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function validCode(code) { return code.matches('^[a-z0-9][a-z0-9_.-]{0,23}$'); }
+
+    match /games/{code}/players/{uid} {
+      allow read: if signedIn() && validCode(code);
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && validCode(code)
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'c', 'm', 'l', 'b', 'v', 'xa', 'on', 't'])
+        && request.resource.data.keys().hasAll(['n', 'c', 'm', 'l', 'b', 'v', 'xa', 'on', 't'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 20
+        && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c <= 4
+        && request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m < 33554432
+        && request.resource.data.l is int && request.resource.data.l >= 0 && request.resource.data.l <= 12
+        && request.resource.data.b is number
+        && request.resource.data.v is bool
+        && request.resource.data.xa is number
+        && request.resource.data.on is bool
+        && request.resource.data.t == request.time;
+    }
+
+    match /games/{code}/squares/{id} {
+      allow read: if signedIn() && validCode(code);
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+      allow create: if signedIn() && validCode(code)
+        && request.resource.data.keys().hasOnly(['t', 'by', 'n', 'ts'])
+        && request.resource.data.keys().hasAll(['t', 'by', 'n', 'ts'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.t is string
+        && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 50
+        && request.resource.data.n is string && request.resource.data.n.size() <= 20
+        && request.resource.data.ts == request.time;
+    }
+  }
+}
