@@ -8,6 +8,9 @@
       "firebase.json",
       "firestore.rules",
       "README.md",
+      ".git/**",
+      ".claude/**",
+      ".firebase/**",
       "**/.*",
       "**/node_modules/**"
     ]
