@@ -1,14 +1,27 @@
 rules_version = '2';
 
 // Holiday Movie Bingo
-// Signed-in (anonymous) users can read a game. Each player can write only
-// their own player doc; a house square can be created or deleted only by the
-// player who added it. Names are capped at 20 characters, squares at 50.
+// Signed-in (anonymous) users can read a game. Anyone in a game can change
+// tonight's pattern, but the game doc can't be deleted. Each player can write
+// only their own player doc; a house square can be created or deleted only by
+// the player who added it. Names are capped at 20 characters, squares at 50.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function validCode(code) { return code.matches('^[a-z0-9][a-z0-9_.-]{0,23}$'); }
+
+    // The game itself: p = pattern id (e.g. "line", "tree"), by/n = who picked it.
+    match /games/{code} {
+      allow read: if signedIn() && validCode(code);
+      allow create, update: if signedIn() && validCode(code)
+        && request.resource.data.keys().hasOnly(['p', 'by', 'n', 't'])
+        && request.resource.data.keys().hasAll(['p', 'by', 'n', 't'])
+        && request.resource.data.p is string && request.resource.data.p.matches('^[a-z]{1,16}$')
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.n is string && request.resource.data.n.size() <= 20
+        && request.resource.data.t == request.time;
+    }
 
     match /games/{code}/players/{uid} {
       allow read: if signedIn() && validCode(code);
