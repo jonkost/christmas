@@ -32,13 +32,31 @@ fills the screen, and the movie bar under it (see below). The card's rows are si
 words in them: a square with a lot of words gets smaller text (down to 10px)
 rather than making every row taller. Tapping marks a square with the tree stamp; tapping again
 unmarks it. The lock button (top right) opens a sheet with scores, the game
-code with **Switch game**, tonight's movie, the invite link and **Unlock
-card**, which goes back to setup without clearing marks.
+code with **Switch game**, tonight's movie, **Start a new game** (see below),
+the invite link and **Unlock card**, which goes back to setup without clearing
+marks.
 
 The game code is remembered on each phone and kept in the address bar. Opening
 the page without a game link (a bookmark, the home-screen icon, a typed address)
 goes back to the last game played on that phone; an invite link switches to its
 game.
+
+## Starting a new game
+
+**Start a new game** in the lock menu deals you a fresh card (marks cleared) and
+goes back to step 2 for the next movie. Pick one:
+
+- **Keep the code**: everyone stays in the same game. Tonight's movie and
+  pattern carry over; change them in steps 2 and 3.
+- **Use a new code**: the app suggests one like `tinsel-168` (🎲 for another, or
+  type your own) and moves you there, to an empty scoreboard.
+
+Everyone else in the game gets a "New game!" pop-up: **Get my fresh card** (or
+**Join** the new code) or **Keep my card**. A phone that was closed gets the
+pop-up when it next opens, for up to a day. A card with nothing marked yet
+counts as part of the new game without asking. Players who haven't opened the
+game since the new one started are left off the scoreboard until they do, so
+last night's bingos don't show.
 
 ## Holiday names
 
@@ -158,7 +176,9 @@ BINGO celebration straight away.
    published, the Smack talk button stays hidden; until rules that include
    `games/{code}/movie` are published, the movie bar stays hidden and the menu
    shows a plain **X-Mas it** vote instead; until player docs may carry `f`,
-   other phones see only the short form of holiday names. Publish the rules before the page,
+   other phones see only the short form of holiday names; until rules that
+   include `games/{code}/round` are published, **Start a new game** deals only
+   your own card and nobody else is asked. Publish the rules before the page,
    so new pages never meet old rules.
 
    ```bash
@@ -184,6 +204,7 @@ Run locally with `python3 -m http.server 5173`.
 | `games/{code}/squares/{id}` | House squares: `t` text, `by` uid, `n` name, `ts` server timestamp. The newest 100 are read. |
 | `games/{code}/talk/{uid}` | Each player's latest smack talk: `e` emote or taunt id (the app's fixed list), `to` uid it's aimed at (`""` for everyone), `n` name, `c` color index, `t` server timestamp. The rules allow one write per second per player. A phone shows only what arrives while it's open, and nothing older than 45 seconds. |
 | `games/{code}/movie/now` | Tonight's movie: `mt` title, `mi` id (new for each movie), `by` uid and `t` server timestamp of the last title change, `xc` "Christmas" count with `xt` time and `xb` uid of the last count, `tc` title count with `tt` time and `tb` uid, `rt` ratings by uid (1 Love, 2 Like, 3 Dislike, 4 X-Mas'd). The rules let a count go up only by one, from a different player only 3 seconds after the last count (15 seconds for the title), let a player take back only their own last count, and let each player change only their own rating. |
+| `games/{code}/round/now` | The latest new game: `ri` id, `by` uid and `n` name of whoever started it, `t` server timestamp, `to` the new game code everyone is asked to move to (`""` to stay). |
 
 Firestore has no disconnect hook, so each client rewrites its player doc every
 2 minutes while the page is open. Phones sit locked between marks during a
@@ -195,7 +216,8 @@ A player doc is written only after the player has entered a name, so opening
 the page never adds a nameless "Player" to the scoreboard.
 
 Local state (card, marks, pattern, setup step, lock, game code, cards switched
-off, custom decks) is saved in `localStorage` under `hmb1`.
+off, custom decks, the last new game answered in each game code) is saved in
+`localStorage` under `hmb1`.
 
 ## R mode
 
@@ -224,6 +246,8 @@ with everyone in the game code regardless of R mode.
 - [ ] An emote sent on one phone floats up on the other with the sender's name
 - [ ] Tapping a player's chip and sending a taunt shows "→ you" with a gold ring on their phone
 - [ ] Closing one phone's tab marks that player "(away)"
+- [ ] **Start a new game** on one phone pops up "New game!" on the other; **Get my fresh card** clears its marks
+- [ ] **Start a new game** with a new code moves the other phone over with **Join**
 
 ## Known limits
 
@@ -232,4 +256,4 @@ with everyone in the game code regardless of R mode.
 - Old game codes are never cleaned up; delete them from the console.
 - Anyone with an invite link can join and add squares.
 - Card rows on phones never get shorter than 62px (66px on 320px-wide phones), so with other players in the game and the movie bar showing, the play screen needs about 650px of height. An iPhone SE in Safari with its toolbars showing has less, so the bottom of the card and the movie bar need a little scroll; opened from the home-screen icon, both fit.
-- The movie counts trust the room: anyone in the game can count a "Christmas", retitle the movie or start the next one. Two different phones tapping 🎄 within 3 seconds count once, even if the movie really said it twice.
+- The movie counts trust the room: anyone in the game can count a "Christmas", retitle the movie, start the next one or start a new game. Two different phones tapping 🎄 within 3 seconds count once, even if the movie really said it twice.

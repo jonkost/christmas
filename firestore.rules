@@ -9,6 +9,8 @@ rules_version = '2';
 // list (never free text), at most one per second per player. Tonight's movie
 // is one shared doc: anyone can set the title or start the next movie, counts
 // only go up by one at a time, and each player can change only their own rating.
+// Anyone in a game can start a new game, which asks everyone else to grab a
+// fresh card (or to move to a new game code).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -72,6 +74,22 @@ service cloud.firestore {
         && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c <= 4
         && request.resource.data.t == request.time
         && (resource == null || request.time > resource.data.t + duration.value(1, 's'));
+    }
+
+    // The latest new game, one doc per game (games/{code}/round/now): ri = its id,
+    // by/n/t = who started it and when, to = the game code everyone is asked to
+    // move to ("" to stay in this one).
+    match /games/{code}/round/{doc} {
+      allow read: if signedIn() && validCode(code);
+      allow create, update: if signedIn() && validCode(code) && doc == 'now'
+        && request.resource.data.keys().hasOnly(['ri', 'by', 'n', 't', 'to'])
+        && request.resource.data.keys().hasAll(['ri', 'by', 'n', 't', 'to'])
+        && request.resource.data.ri is string && request.resource.data.ri.matches('^[a-z0-9]{6,16}$')
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.n is string && request.resource.data.n.size() <= 20
+        && request.resource.data.t == request.time
+        && request.resource.data.to is string
+        && (request.resource.data.to == '' || validCode(request.resource.data.to));
     }
 
     // Tonight's movie, one doc per game (games/{code}/movie/now):

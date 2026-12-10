@@ -469,6 +469,22 @@ body.playing.mvon .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .menuacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
 .menuacts .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px}
 .menuacts svg{width:18px;height:18px;flex:none;color:var(--gold)}
+.menuacts .wide{grid-column:1/-1}
+.menuacts .btn.gold svg{color:#3a2a00}
+/* Start a new game: keep the code or pick a new one */
+.ng-opts{display:grid;gap:10px}
+.ng-opts button{display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 14px;border-radius:16px;border:2px solid transparent;background:var(--bg2);color:var(--ink);text-align:left;transition:transform .12s}
+.ng-opts button > span:first-child{flex:none;font-size:28px;line-height:1}
+.ng-opts b{display:block;font:600 18px/1.2 Fredoka,sans-serif;overflow-wrap:anywhere}
+.ng-opts b em{font-style:normal;color:var(--gold)}
+.ng-opts small{display:block;margin-top:3px;font-size:14px;line-height:1.3;color:var(--soft)}
+.ng-opts button[aria-pressed=true]{border-color:var(--gold);background:#1d5446}
+.ng-opts button:active{transform:scale(.97)}
+.ng-new{margin-top:14px}
+.ng-new label{display:block;margin:0 2px 8px;font:700 12px/1 "Atkinson Hyperlegible",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.ng-new input{flex:1 1 160px;min-width:0;font-size:19px}
+.ng-new .btn{flex:none;min-width:54px;font-size:22px;padding:4px 12px}
+.ng-go{width:100%;min-height:54px;margin-top:18px;font-size:18px}
 @media(min-width:700px){
   .sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(560px,92vw);max-height:88dvh;border-radius:26px;transform:translate(-50%,-46%) scale(.96);opacity:0;transition:transform .28s cubic-bezier(.2,.85,.25,1),opacity .2s}
   .sheet-ov.open .sheet{transform:translate(-50%,-50%);opacity:1}
@@ -527,10 +543,11 @@ body.playing.mvon .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
       <h3>Tonight's game</h3>
       <div class="selbox"><span class="pb" id="menuPb" aria-hidden="true"></span><div class="selt"><b id="menuName"></b><span id="menuDesc"></span><small class="pips" id="menuLvl"></small></div></div>
       <div class="menuacts">
+        <button class="btn gold wide" id="newGameBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Start a new game</button>
         <button class="btn" id="invite2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Invite</button>
         <button class="btn" id="unlockBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 7.6-1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Unlock card</button>
       </div>
-      <p class="note">Unlock to pick a new game, swap squares or deal a new card. Your marks stay.</p>
+      <p class="note">Unlock card to change tonight's game, swap squares or deal a new card. Your marks stay.</p>
     </div>
   </div>
 </div>
@@ -643,6 +660,27 @@ body.playing.mvon .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
     </div>
   </div>
 </div>
+<div class="sheet-ov" id="newg">
+  <div class="sheet-bg"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ngT">
+    <div class="sh-top">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="sh-head"><h2 id="ngT">Start a new game</h2><button class="x" type="button" aria-label="Close">×</button></div>
+      <p class="note" style="margin:0 0 4px">You get a fresh card, and everyone in the game is asked to grab one too.</p>
+    </div>
+    <div class="sh-body">
+      <div class="ng-opts" id="ngOpts" role="group" aria-label="Game code">
+        <button type="button" data-k="same" aria-pressed="true"><span aria-hidden="true">🏠</span><span><b>Keep the code <em id="ngCur">main</em></b><small>Everyone stays together in this game.</small></span></button>
+        <button type="button" data-k="new" aria-pressed="false"><span aria-hidden="true">✨</span><span><b>Use a new code</b><small>A clean scoreboard. Everyone here is asked to move over.</small></span></button>
+      </div>
+      <div class="ng-new" id="ngNew" hidden>
+        <label for="ngCode">New game code</label>
+        <div class="row"><input type="text" id="ngCode" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"><button class="btn" id="ngShuf" type="button" aria-label="Suggest another code">🎲</button></div>
+      </div>
+      <button class="btn gold ng-go" id="ngGo" type="button">Start the new game</button>
+    </div>
+  </div>
+</div>
 <div class="tk-fx" id="talkFx" aria-hidden="true"><div class="tk-lane" id="talkLane"></div></div>
 <div class="sr" id="talkSay" aria-live="polite"></div>
 
@@ -656,6 +694,14 @@ body.playing.mvon .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 @keyframes dlgin{from{transform:scale(.85);opacity:0}}
 #bingo .dlg{background:radial-gradient(circle at 50% 28%,#1f6150,var(--panel) 72%)}
 #bingoT{text-shadow:0 5px 0 #a87400,0 0 34px rgba(255,204,61,.5)}
+/* "New game!" sits above any open sheet, so a sheet someone is using stays put underneath. */
+#ngAsk{z-index:23}
+#ngAsk img{display:block;width:96px;height:96px;margin:0 auto 6px}
+#ngAsk.show img{animation:ngwob .5s ease-in-out .3s 3 alternate}
+#ngAsk .big{font-size:clamp(44px,12vw,68px)}
+#ngAskTxt{margin:10px 0 18px!important;font-size:17px}
+#ngAskTxt b{color:var(--ink)}
+@keyframes ngwob{from{transform:rotate(-8deg) scale(1.04)}to{transform:rotate(8deg) scale(1.04)}}
 .ltrs span{display:inline-block}
 #bingo.show .ltrs span{animation:letter .8s cubic-bezier(.2,1.5,.4,1) both}
 #bingo.show .ltrs span:nth-child(2){animation-delay:.07s}
@@ -679,7 +725,7 @@ body.r h1 span{color:#ff4d5e}
 body.r .rtag{display:inline-block}
 body.r h1{font-size:clamp(19px,5.6vw,40px)}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.btn,.cc,.dk-t,.opt,.chip,.talkbtn,.tk-to button,.tk-emos button,.tk-lines button,.rates button,.mvrow,.hmake,.nm-opts button{-webkit-user-select:none;user-select:none}
+.btn,.cc,.dk-t,.opt,.chip,.talkbtn,.tk-to button,.tk-emos button,.tk-lines button,.rates button,.mvrow,.hmake,.nm-opts button,.ng-opts button{-webkit-user-select:none;user-select:none}
 </style>
 <div class="ov" id="bingo" role="dialog" aria-modal="true" aria-labelledby="bingoT">
   <div class="dlg" style="text-align:center">
@@ -694,6 +740,15 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <p style="margin-top:10px">The votes are in. This movie is off the air.</p>
     <button class="btn gold" id="xmasDeal" type="button" style="width:100%">Deal fresh cards for the next movie</button>
     <button class="btn" id="xmasKeep" type="button" style="width:100%;margin-top:10px">Keep watching anyway</button>
+  </div>
+</div>
+<div class="ov" id="ngAsk" role="dialog" aria-modal="true" aria-labelledby="ngAskT">
+  <div class="dlg" style="text-align:center">
+    <img src="free.png" alt="" width="96" height="96">
+    <p class="big" id="ngAskT">New game!</p>
+    <p id="ngAskTxt"></p>
+    <button class="btn gold" id="ngJoin" type="button" style="width:100%;min-height:52px">Get my fresh card</button>
+    <button class="btn" id="ngStay" type="button" style="width:100%;margin-top:10px">Keep my card</button>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -732,9 +787,12 @@ const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // locked: the card is in play mode. step: which setup step to show when unlocked.
-let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false,mode:"line",locked:false,step:0,code:"",off:[],decks:[]};
+// rd: per game code, the last new game this phone has dealt with (joined, started or passed on).
+let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false,mode:"line",locked:false,step:0,code:"",off:[],decks:[],rd:{}};
 let db=null,uid=null,meRef=null,gameRef=null,unsubs=[],peers=[],peerCustom=[],code="main",lastLines={},armed=false;
 let shared=false,gameSeen=false,gameBy="",sel="line",selTouched=false,lastWin=0,peersReady=false;
+// R: the latest new game started in this game code (games/{code}/round/now), or null.
+let R=null;
 
 /* ---- Game modes: classic bingo-hall patterns plus a few holiday ones ----
    A pattern is a list of shapes, each a 25-bit mask (bit i = square i, 12 = free).
@@ -1155,9 +1213,11 @@ $("cardsBox").addEventListener("toggle",()=>renderDecks(true));
 /* ---- Players ---- */
 function players(){
   const P=pat(),now=Date.now(),m0=mask(S.marks);
+  // After a new game starts in this code, players who haven't been back since are still on their old card: leave them out.
+  const since=R&&!R.to?msOf(R.t):0;
   const list=[{me:true,n:myName()||"You",f:myFull(),c:S.color,m:m0,ev:evalPat(m0,P),b:S.bingoAt,v:!!S.vote,xa:S.xa||0}];
   for(const q of peers){if(q.id===uid||typeof q.n!=="string")continue;
-    const age=now-(q.t&&q.t.toMillis?q.t.toMillis():now);if(age>GONE_MS)continue;
+    const qt=q.t&&q.t.toMillis?q.t.toMillis():now,age=now-qt;if(age>GONE_MS||qt<since)continue;
     const m=(q.m|0)&ALL_B;
     list.push({me:false,id:q.id,n:clean(q.n).slice(0,20)||"Player",f:typeof q.f==="string"?clean(q.f).slice(0,80):"",c:Math.max(0,Math.min(4,q.c|0)),m,ev:evalPat(m,P),b:+q.b||0,v:!!q.v,xa:+q.xa||0,away:q.on===false||age>AWAY_MS})}
   return list;
@@ -1198,7 +1258,7 @@ function makeSheet(id,backId){
   top.addEventListener("pointerup",end);top.addEventListener("pointercancel",end);
   sheets.push(api);return api;
 }
-const menu=makeSheet("menu","menuBtn"),talk=makeSheet("talk","talkBtn"),mvSheet=makeSheet("movie","rBtn"),namer=makeSheet("namer","makeBtn");
+const menu=makeSheet("menu","menuBtn"),talk=makeSheet("talk","talkBtn"),mvSheet=makeSheet("movie","rBtn"),namer=makeSheet("namer","makeBtn"),ngSheet=makeSheet("newg","menuBtn");
 function openMenu(){menu.open()}
 function closeMenu(){for(const s of sheets)s.close()}
 $("menuBtn").onclick=openMenu;
@@ -1444,7 +1504,8 @@ $("inviteBtn").onclick=invite;$("invite2").onclick=invite;
    games/{code}/players/{uid}  one summary doc per player
    games/{code}/squares/{id}   house squares, {t, by, n, ts}
    games/{code}/talk/{uid}     each player's latest smack talk, {e, to, n, c, t}
-   games/{code}/movie/now      tonight's movie: title, "Christmas" and title counts, ratings (see Movie night) */
+   games/{code}/movie/now      tonight's movie: title, "Christmas" and title counts, ratings (see Movie night)
+   games/{code}/round/now      the latest new game, {ri, by, n, t, to} (see Start a new game) */
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 // f, the full holiday name, is sent only when there is one, so plain names still pass older rules.
 const mine=()=>{const d={n:(myName()||"Player").slice(0,20),c:S.color,m:mask(S.marks),l:Math.min(12,evalNow().wins),b:S.bingoAt||0,v:!!S.vote,xa:S.xa||0,on:true,t:stamp()},f=myFull();if(f)d.f=f;return d};
@@ -1510,6 +1571,7 @@ function enter(c){
   lastLines={};peers=[];peerCustom=[];shared=false;gameSeen=false;gameBy="";
   talkOK=false;talkReady=false;talkSeen={};
   movieOK=false;movieReady=false;movieFailed=false;M=null;lastMt=null;peersReady=false;xUser=false;
+  R=null;askR=null;$("ngAsk").classList.remove("show");
   const g=db.collection("games").doc(code);
   meRef=g.collection("players").doc(uid);gameRef=g;
   const fail=()=>setStatus(false,"Playing solo — can't reach the live game");
@@ -1521,10 +1583,14 @@ function enter(c){
   unsubs.push(g.collection("movie").doc("now").onSnapshot(onMovie,()=>{movieOK=false;movieFailed=true;renderPlayers()}));
   // If the game doc can't be read (older rules), each phone keeps its own pattern.
   unsubs.push(g.onSnapshot(onGame,()=>{shared=false;gameSeen=true;render()}));
+  // Without the new-game rules, nobody gets asked; Start a new game still deals this phone a fresh card.
+  unsubs.push(g.collection("round").doc("now").onSnapshot(onRound,()=>{R=null}));
   push();render();
 }
+// A typed game code: lowercase, spaces to dashes, only letters, numbers and . _ -
+const cleanCode=s=>clean(s).toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9_.-]/g,"").replace(/^[^a-z0-9]+/,"").slice(0,24);
 $("codeBtn").onclick=()=>{
-  const c=clean($("codeIn").value).toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9_.-]/g,"").replace(/^[^a-z0-9]+/,"").slice(0,24);
+  const c=cleanCode($("codeIn").value);
   if(!c){toast("Use letters and numbers for the game code.");return}
   enter(c);$("codeIn").value="";toast("Joined "+code);
 };
@@ -1532,6 +1598,67 @@ $("codeIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("codeBtn").click
 // Opening an invite link switches games; clearing the code from the address bar keeps you where you are.
 addEventListener("hashchange",()=>{const h=location.hash.slice(1).toLowerCase();if(okCode(h))enter(h);else keepCode()});
 $("switchBtn").onclick=()=>{closeMenu();S.locked=false;save();show(2);const d=$("st2").querySelector("details.more");if(d)d.open=true};
+
+/* ---- Start a new game: a fresh card for you, and everyone in the game is asked to grab one ----
+   games/{code}/round/now holds the latest one: ri = its id, by/n/t = who started it and when, and
+   to = the new game code if everyone is asked to move to one ("" to stay). Phones that were away
+   are asked when they open the app, for up to a day. A card with nothing marked yet counts as fresh. */
+const ROUND_MS=24*3600e3;
+const CODE_WORDS=["jingle","tinsel","cocoa","sleigh","frosty","gumdrop","eggnog","holly","sprinkle","snowball","garland","nutmeg","sugarplum","mistletoe","reindeer","candycane"];
+function codeIdea(){let c;do c=CODE_WORDS[Math.random()*CODE_WORDS.length|0]+"-"+(100+(Math.random()*900|0));while(c===code);return c}
+const seenR=()=>(S.rd||{})[code]||"";
+function markR(ri){if(ri&&seenR()!==ri){S.rd=Object.assign({},S.rd,{[code]:ri});store()}}
+let ngPick="same",askR=null;
+function onRound(doc){R=doc.exists?doc.data({serverTimestamps:"estimate"}):null;checkRound();renderPlayers()}
+function checkRound(){
+  const r=R;if(!r||typeof r.ri!=="string"||!r.ri||r.ri===seenR())return;
+  const to=okCode(r.to)&&r.to!==code?r.to:"";
+  // Old news, or nothing marked yet: this card already counts as part of the new game, so there's nothing to ask.
+  if(Date.now()-msOf(r.t)>ROUND_MS||(!to&&!(mask(S.marks)&~FREE_B))){markR(r.ri);push();return}
+  if(askR&&askR.ri===r.ri)return;
+  askR={ri:r.ri,to};
+  const who=esc(clean(r.n).slice(0,20)||nameOf(r.by)||"Someone");
+  $("ngAskTxt").innerHTML=to?`${who} started a new game with the code <b>${esc(to)}</b>.`:`${who} started a new game. Everyone gets a fresh card.`;
+  $("ngJoin").textContent=to?`Join ${to}`:"Get my fresh card";
+  $("ngStay").textContent=to?`Stay in ${code}`:"Keep my card";
+  $("ngAsk").classList.add("show");setTimeout(()=>$("ngJoin").focus({preventScroll:true}),60);
+  jingleAll();stars(16);buzz([30,50,30,50,90]);
+}
+$("ngJoin").onclick=()=>{
+  $("ngAsk").classList.remove("show");const a=askR;askR=null;if(!a)return;
+  markR(a.ri);closeMenu();
+  if(a.to)enter(a.to);
+  freshStart(4);
+  toast(a.to?`You're in ${a.to} now. Lock in your fresh card!`:"Here's your fresh card. Lock it in when you're ready!");
+};
+$("ngStay").onclick=()=>{$("ngAsk").classList.remove("show");const a=askR;askR=null;if(a){markR(a.ri);push()}};
+// A fresh card and no X-Mas vote, then back to setup.
+function freshStart(step){S.vote=false;deal();S.locked=false;save();show(S.seen?step:1);jingleAll()}
+function ngRender(){
+  for(const b of $("ngOpts").children)b.setAttribute("aria-pressed",b.dataset.k===ngPick);
+  $("ngCur").textContent=code;$("ngNew").hidden=ngPick!=="new";
+}
+$("newGameBtn").onclick=()=>{ngPick="same";$("ngCode").value=codeIdea();ngRender();ngSheet.open()};
+$("ngOpts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ngPick=b.dataset.k;ngRender();buzz(8)});
+$("ngShuf").onclick=()=>{$("ngCode").value=codeIdea();buzz(8)};
+$("ngCode").addEventListener("keydown",e=>{if(e.key==="Enter")startNewGame()});
+$("ngGo").onclick=startNewGame;
+function startNewGame(){
+  let to="";
+  if(ngPick==="new"){
+    to=cleanCode($("ngCode").value);
+    if(!to){toast("Use letters and numbers for the game code.");return}
+    if(to===code){toast(`You're already in ${code}. Pick a different code.`);return}
+  }
+  const ri=Date.now().toString(36)+Math.random().toString(36).slice(2,6),from=code,ref=gameRef&&gameRef.collection("round").doc("now");
+  markR(ri);
+  // Tell everyone in this game (and, for a new code, where to find it).
+  if(ref)ref.set({ri,by:uid,n:(myName()||"Player").slice(0,20),t:stamp(),to}).catch(()=>toast("Couldn't tell the others. They can start a new game from their menu too."));
+  closeMenu();
+  if(to)enter(to);
+  freshStart(2);
+  toast(to?`New game: ${to}. Everyone in ${from} gets asked to come along.`:"New game! Everyone else gets asked to grab a fresh card.");
+}
 
 /* ---- Decorations: lights, snow, R mode ---- */
 function lightsDraw(){
