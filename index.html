@@ -249,7 +249,8 @@ details.more[open] summary::after{content:"−"}
 /* ---- Play: the locked card and only what you need while the movie is on ---- */
 .play{position:relative;z-index:1;margin:0 auto;padding:2px max(6px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 /* Bigger screens: size the card so the whole play screen fits the window height, and scale tile text with the card. */
-@media(min-width:601px){.play{max-width:max(420px,min(640px,calc(100dvh - 300px)))}#slotPlay .grid{container-type:inline-size}#slotPlay .tile{font-size:clamp(12px,3.3cqi,16px)}}
+/* Wider screens: play tiles stay square however many words they hold (contain:size); long squares shrink their text (fitTiles). */
+@media(min-width:601px){.play{max-width:max(420px,min(640px,calc(100dvh - 300px)))}#slotPlay .grid{container-type:inline-size}#slotPlay .tile{font-size:clamp(12px,3.3cqi,16px);contain:size}}
 .modebar{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:8px 12px 8px 8px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(#185242,#113f33);box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07)}
 .modebar.flash{animation:mflash 1.8s ease-out}
 @keyframes mflash{0%,30%,60%{box-shadow:0 0 0 3px var(--gold),0 0 26px rgba(255,204,61,.55)}15%,45%{box-shadow:0 0 0 3px rgba(255,204,61,.25)}}
@@ -343,7 +344,9 @@ details.more[open] summary::after{content:"−"}
   #slotPlay{flex:1;display:flex;flex-direction:column}
   #slotPlay .card{flex:1;display:flex;flex-direction:column}
   #slotPlay .grid{flex:1;grid-template-rows:repeat(5,minmax(66px,1fr))}
-  #slotPlay .tile{min-height:0}
+  /* Rows are sized by the screen, not by the words in them (contain:size). A square with a lot of
+     words shrinks its text to fit (fitTiles) instead of making every row taller. */
+  #slotPlay .tile{min-height:0;contain:size}
 }
 </style>
 <main class="play" id="play" hidden>
@@ -669,7 +672,7 @@ const BUILTIN=new Set(Object.values(PACKS).flatMap(p=>p.items));
 const CUSTOM_TAG='<span class="sr">Added square: </span><i class="cu" aria-hidden="true"></i>';
 const customCards=()=>new Set([...houseCards(),...S.decks.flatMap(d=>d.items)].filter(t=>!BUILTIN.has(t)));
 function renderGrid(P,ev){
-  const g=$("grid"),first=g.children.length!==25,lim=P.elig!==ALL_B,made=customCards();let w=0;
+  const g=$("grid"),first=g.children.length!==25,lim=P.elig!==ALL_B,made=customCards();let w=0,fit=false;
   if(first)g.innerHTML=S.card.map((t,i)=>i===12?`<button class="tile free" type="button" aria-label="Free space" data-i="12">${GIFT}</button>`:`<button class="tile" type="button" data-i="${i}"></button>`).join("");
   g.className="grid"+(lim?" pat":"");
   g.setAttribute("aria-label",S.locked?"Your card. Tap a square when it happens.":"Your card. Tap a square to swap it for a new one.");
@@ -678,7 +681,7 @@ function renderGrid(P,ev){
     if(i!==12&&(b.dataset.t!==t||(b.dataset.cu||"")!==cu)){
       // A new square flips in; a whole new card flips in as a wave.
       if(!first&&b.dataset.t!==t){b.dataset.fx="flip";b.style.setProperty("--fd",((i%5+(i/5|0))*.04)+"s");setTimeout(()=>{if(b.dataset.fx==="flip"){delete b.dataset.fx;b.classList.remove("flip")}},1000)}
-      b.dataset.t=t;b.dataset.cu=cu;b.innerHTML=(cu?CUSTOM_TAG:"")+tileText(t);b.style.setProperty("--r",tilt(t,i)+"deg");
+      b.dataset.t=t;b.dataset.cu=cu;b.innerHTML=(cu?CUSTOM_TAG:"")+`<span class="tx">${tileText(t)}</span>`;b.style.setProperty("--r",tilt(t,i)+"deg");fit=true;
     }
     let c="tile"+(i===12?" free":S.marks[i]?" mk":"");
     if(lim&&(P.elig&bit))c+=" in c-"+(P.paint[i]||"y");
@@ -688,7 +691,22 @@ function renderGrid(P,ev){
     if(b.className!==c)b.className=c;
     if(i!==12){if(S.locked)b.setAttribute("aria-pressed",!!S.marks[i]);else b.removeAttribute("aria-pressed")}
   });
+  if(fit)fitTiles();
 }
+// During play, tiles are sized by the screen rather than their words (contain:size). A square whose words
+// don't fit its tile steps its text down half a pixel at a time, to 10px at the smallest. In setup, tiles
+// grow to fit instead, so the text keeps its normal size.
+function fitTiles(){
+  const tx=[...$("grid").querySelectorAll(".tx")];
+  for(const s of tx)s.style.fontSize="";
+  const b=tx[0]&&tx[0].parentElement;
+  if(!b||!/size/.test(getComputedStyle(b).contain||""))return;
+  const cs=getComputedStyle(b),room=b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)+1;
+  for(const s of tx){let fs=parseFloat(getComputedStyle(s).fontSize);while(s.offsetHeight>room&&fs>10){fs=Math.max(10,fs-.5);s.style.fontSize=fs+"px"}}
+}
+// Fit again when the card changes size (locking, a player's chip row appearing, rotating) and once the web font arrives.
+{let w=0,h=0;new ResizeObserver(([e])=>{const r=e.contentRect;if(Math.abs(r.width-w)<1&&Math.abs(r.height-h)<1)return;w=r.width;h=r.height;fitTiles()}).observe($("grid"))}
+if(document.fonts){document.fonts.ready.then(fitTiles);document.fonts.addEventListener("loadingdone",fitTiles)}
 function renderMode(P,ev){
   $("modeName").textContent=P.name;setPb($("modePb"),P);
   const t=$("toGo");t.className="togo"+(ev.won?" won":ev.toGo===1?" near":"");

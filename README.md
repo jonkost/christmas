@@ -25,7 +25,9 @@ Setup is four short steps, done before the movie starts:
 
 Once locked, the screen shows only what is needed during the movie: tonight's
 pattern and how many squares to go, other players' status, and the card,
-which fills the screen. Tapping marks a square with the tree stamp; tapping again
+which fills the screen. The card's rows are sized to fit the screen, not the
+words in them: a square with a lot of words gets smaller text (down to 10px)
+rather than making every row taller. Tapping marks a square with the tree stamp; tapping again
 unmarks it. The lock button (top right) opens a sheet with scores, the game
 code with **Switch game**, the X-Mas vote, the invite link and **Unlock card**,
 which goes back to setup without clearing marks.
@@ -172,3 +174,4 @@ with everyone in the game code regardless of R mode.
 - "First to bingo" compares device clocks, so clock drift can pick the wrong winner in a close race.
 - Old game codes are never cleaned up; delete them from the console.
 - Anyone with an invite link can join and add squares.
+- Card rows on phones never get shorter than 66px, so with other players in the game the play screen needs about 640px of height. An iPhone SE in Safari with its toolbars showing has less, so the bottom row needs a little scroll; opened from the home-screen icon, the whole card fits.
