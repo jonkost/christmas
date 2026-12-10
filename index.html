@@ -788,7 +788,8 @@ const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // locked: the card is in play mode. step: which setup step to show when unlocked.
 // rd: per game code, the last new game this phone has dealt with (joined, started or passed on).
-let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false,mode:"line",locked:false,step:0,code:"",off:[],decks:[],rd:{}};
+// mv: old game code → the newer game this phone moved on to from it (Start a new game or Join).
+let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false,mode:"line",locked:false,step:0,code:"",off:[],decks:[],rd:{},mv:{}};
 let db=null,uid=null,meRef=null,gameRef=null,unsubs=[],peers=[],peerCustom=[],code="main",lastLines={},armed=false;
 let shared=false,gameSeen=false,gameBy="",sel="line",selTouched=false,lastWin=0,peersReady=false;
 // R: the latest new game started in this game code (games/{code}/round/now), or null.
@@ -1556,7 +1557,20 @@ function onSquares(snap){
 }
 function setStatus(live,txt){for(const k of ["","2"]){$("pulse"+k).className="pulse"+(live?" live":"");$("statusTxt"+k).textContent=txt}}
 const okCode=c=>/^[a-z0-9][a-z0-9_.-]{0,23}$/.test(c||"");
-// Remember the game and keep it in the address bar, so a reload, bookmark or home-screen icon stays in it.
+// Moving on: when this phone leaves a game for a newer one (Start a new game or Join), remember where it went,
+// so an old invite link, bookmark or home-screen icon for the old game opens the newer one.
+function moved(from,to){
+  if(!okCode(from)||!okCode(to)||from===to)return;
+  const m=Object.assign({},S.mv);delete m[from];m[from]=to;
+  const k=Object.keys(m);for(let i=0;i<k.length-30;i++)delete m[k[i]];
+  S.mv=m;store();
+}
+function latest(c){
+  const m=S.mv||{},seen=new Set();
+  while(okCode(m[c])&&!seen.has(c)){seen.add(c);c=m[c]}
+  return c;
+}
+// Remember the game and keep it in the address bar, so a reload stays in it.
 function keepCode(){
   S.code=code;store();$("codeShow").textContent=code;$("menuCode").textContent=code;
   if(location.hash.slice(1).toLowerCase()!==code)try{history.replaceState(null,"","#"+code)}catch(e){}
@@ -1565,6 +1579,8 @@ function enter(c){
   const next=okCode(c)?c:"main";
   if(next===code&&meRef)return;
   if(meRef)leave();
+  // Coming back to a game on purpose makes it a normal game again for this phone.
+  if(S.mv&&S.mv[next]){const m=Object.assign({},S.mv);delete m[next];S.mv=m}
   code=next;keepCode();
   if(!db||!uid)return;
   unsubs.forEach(u=>u());unsubs=[];
@@ -1595,8 +1611,9 @@ $("codeBtn").onclick=()=>{
   enter(c);$("codeIn").value="";toast("Joined "+code);
 };
 $("codeIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("codeBtn").click()});
-// Opening an invite link switches games; clearing the code from the address bar keeps you where you are.
-addEventListener("hashchange",()=>{const h=location.hash.slice(1).toLowerCase();if(okCode(h))enter(h);else keepCode()});
+// Opening an invite link switches games (a link to a game this phone moved on from opens the newer one);
+// clearing the code from the address bar keeps you where you are.
+addEventListener("hashchange",()=>{const h=location.hash.slice(1).toLowerCase(),c=okCode(h)?latest(h):"";if(c&&c!==code)enter(c);else keepCode()});
 $("switchBtn").onclick=()=>{closeMenu();S.locked=false;save();show(2);const d=$("st2").querySelector("details.more");if(d)d.open=true};
 
 /* ---- Start a new game: a fresh card for you, and everyone in the game is asked to grab one ----
@@ -1628,7 +1645,7 @@ function checkRound(){
 $("ngJoin").onclick=()=>{
   $("ngAsk").classList.remove("show");const a=askR;askR=null;if(!a)return;
   markR(a.ri);closeMenu();
-  if(a.to)enter(a.to);
+  if(a.to){moved(code,a.to);enter(a.to)}
   freshStart(4);
   toast(a.to?`You're in ${a.to} now. Lock in your fresh card!`:"Here's your fresh card. Lock it in when you're ready!");
 };
@@ -1656,7 +1673,7 @@ function startNewGame(){
   // Tell everyone in this game (and, for a new code, where to find it).
   if(ref)ref.set({ri,by:uid,n:(myName()||"Player").slice(0,20),t:stamp(),to}).catch(()=>toast("Couldn't tell the others. They can start a new game from their menu too."));
   closeMenu();
-  if(to)enter(to);
+  if(to){moved(from,to);enter(to)}
   freshStart(2);
   toast(to?`New game: ${to}. Everyone in ${from} gets asked to come along.`:"New game! Everyone else gets asked to grab a fresh card.");
 }
@@ -1719,7 +1736,11 @@ if(!PAT[S.mode])S.mode="line";
 if(!S.card.length){const p=build();S.card=p;S.marks=p.map((_,i)=>i===12)}
 lastWin=evalNow().wins;
 // A game link (#code) wins. Without one, go back to the last game played on this phone, not "main".
-const startCode=location.hash.slice(1).toLowerCase();code=okCode(startCode)?startCode:okCode(S.code)?S.code:"main";keepCode();
+// Two exceptions: a home-screen icon always opens the address it was saved with, so there the phone's own
+// last game wins; and a link to a game this phone moved on from opens the newer game.
+const standalone=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+const startCode=location.hash.slice(1).toLowerCase();
+code=latest(standalone&&okCode(S.code)?S.code:okCode(startCode)?startCode:okCode(S.code)?S.code:"main");keepCode();
 show();
 setStatus(false,"Connecting…");
 (async()=>{

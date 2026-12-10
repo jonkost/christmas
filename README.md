@@ -59,6 +59,10 @@ counts as part of the new game without asking. Players who haven't opened the
 game since the new one started are left off the scoreboard until they do, so
 last night's bingos don't show.
 
+Once a phone moves to a new code, old invite links, bookmarks and home-screen
+icons for the old game open the new one instead. A home-screen icon always
+reopens the game that phone was last in.
+
 ## Holiday names
 
 **Make my holiday name** (step 1) asks five quick questions: your name, naughty
@@ -219,7 +223,8 @@ A player doc is written only after the player has entered a name, so opening
 the page never adds a nameless "Player" to the scoreboard.
 
 Local state (card, marks, pattern, setup step, lock, game code, cards switched
-off, custom decks, the last new game answered in each game code) is saved in
+off, custom decks, the last new game answered in each game code, and which
+newer game the phone moved on to from each old one) is saved in
 `localStorage` under `hmb1`.
 
 ## R mode
