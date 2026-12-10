@@ -17,7 +17,7 @@
 /* VOICE occasion: cozy, silly, game night on the couch
    IDEA a holiday TV-movie bingo card under a string of lights on a snowy night
    PICTURE the 5x5 card itself, ornament B-I-N-G-O letters, a wrapped-present free space
-   COLOUR evergreen night ground, snow-white tiles, evergreen marks with the tree stamp, gold for wins
+   COLOR evergreen night ground, snow-white tiles, evergreen marks with the tree stamp, gold for wins
    TYPE Fredoka for display, Atkinson Hyperlegible for everything you read
    LAYOUT four setup steps before the movie, then a locked screen with only the card */
 :root{color-scheme:dark;--bg:#0b2e24;--bg2:#103b2f;--panel:#14463a;--line:#2a6353;--ink:#fbf7ef;--soft:#cfe3da;--tile:#fffdf8;--tink:#1d2a26;--red:#c8102e;--red2:#9e0c24;--gold:#ffcc3d;--green:#2fa35a;--blue:#3d8ff0}
@@ -111,6 +111,31 @@ body:not(.playing) .setup{flex:1;display:flex;flex-direction:column;width:100%}
 #nextBtn svg{width:20px;height:20px;flex:none}
 /* Step 1 */
 .namein{width:100%;min-height:58px;font-size:21px!important;border-radius:16px!important;padding:10px 16px!important}
+.hmake{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;margin-top:12px;border-radius:16px;border:2px dashed rgba(255,204,61,.55);background:rgba(255,204,61,.08);color:var(--gold);font:600 18px/1.1 Fredoka,sans-serif;transition:transform .12s}
+.hmake:active{transform:scale(.97)}
+.hcard{margin-top:12px;border-radius:18px;padding:14px 16px 12px;background:linear-gradient(135deg,#8d0f24,#c8102e);box-shadow:inset 0 0 0 2px rgba(255,204,61,.55),0 10px 24px rgba(0,0,0,.3);text-align:center}
+.hcard small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#ffe2a0}
+.hcard b{display:block;margin:5px 0 4px;font:700 22px/1.2 Fredoka,sans-serif;color:#fff;overflow-wrap:anywhere}
+.hc-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:0 12px}
+.hcard .linkbtn{margin:-4px 0 -6px;color:#ffe2a0}
+/* Holiday name maker */
+.nm-dots{display:flex;gap:6px;list-style:none;margin:2px 0 16px;padding:0}
+.nm-dots li{flex:1;height:5px;border-radius:3px;background:var(--line);transition:background-color .2s}
+.nm-dots li.on,.nm-dots li.done{background:var(--gold)}
+.nm-k{margin:0;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.sh-body .nm-q{margin:6px 0 16px;font:700 28px/1.15 Fredoka,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);outline:none}
+.nm-form input{flex:1 1 160px;min-width:0;font-size:19px}
+.nm-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nm-opts button{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 12px;border-radius:16px;border:2px solid transparent;background:var(--bg2);color:var(--ink);font:600 17px/1.15 Fredoka,sans-serif;text-align:left;transition:transform .12s,border-color .15s}
+.nm-opts button span{flex:none;font-size:26px;line-height:1}
+.nm-opts button:active{transform:scale(.96)}
+.nm-opts button[aria-pressed=true]{border-color:var(--gold);background:#1d5446}
+.sh-body .nm-back{display:inline-block;margin:16px 0 0 -6px}
+.nm-c{text-align:center}
+.nm-name{margin:12px 0 20px;font:700 clamp(27px,7.6vw,36px)/1.15 Fredoka,sans-serif;color:var(--gold);text-align:center;overflow-wrap:anywhere;outline:none;text-shadow:0 2px 0 rgba(0,0,0,.25);animation:nmpop .6s cubic-bezier(.2,1.3,.4,1)}
+@keyframes nmpop{from{opacity:0;transform:scale(.6)}}
+.nm-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nm-acts .btn{min-height:52px;font-size:17px}
 .colors{display:flex;flex-wrap:wrap;gap:14px}
 .cbtn{width:50px;height:50px;border-radius:50%;border:3px solid transparent;box-shadow:inset -5px -6px 0 rgba(0,0,0,.25);transition:transform .15s}
 .cbtn[aria-pressed=true]{border-color:#fff;transform:scale(1.1)}
@@ -179,9 +204,15 @@ details.more[open] summary::after{content:"−"}
   <form class="step" id="st1" aria-labelledby="st1T" novalidate>
     <p class="kicker">Step 1 of 4</p>
     <h2 id="st1T" tabindex="-1">Who's playing?</h2>
-    <p class="lede">Your name shows on everyone's scoreboard.</p>
+    <p class="lede">Type your name, then make your holiday name. It shows on everyone's scoreboard.</p>
     <input type="text" class="namein" id="nameIn" maxlength="20" placeholder="Your name" autocomplete="nickname" aria-label="Your name" enterkeyhint="next">
-    <h3>Pick your colour</h3>
+    <button class="hmake" id="makeBtn" type="button" aria-haspopup="dialog"><span aria-hidden="true">✨</span> Make my holiday name</button>
+    <div class="hcard" id="hCard" hidden>
+      <small>Your holiday name</small>
+      <b id="hCardT"></b>
+      <div class="hc-acts"><button class="linkbtn" id="hRedo" type="button" aria-haspopup="dialog">Make another</button><button class="linkbtn" id="hDrop" type="button">Just my name</button></div>
+    </div>
+    <h3>Pick your color</h3>
     <div class="colors" id="colors"></div>
   </form>
 
@@ -193,6 +224,11 @@ details.more[open] summary::after{content:"−"}
     <h3>Who's here</h3>
     <div class="status"><span class="pulse" id="pulse"></span><span id="statusTxt">Connecting…</span></div>
     <div class="lobby" id="lobby"></div>
+    <div id="mvSet" hidden>
+      <h3><label for="mvIn2">Tonight's movie</label></h3>
+      <form class="row" id="mvForm2"><input type="text" id="mvIn2" maxlength="60" placeholder="What are we watching?" autocomplete="off" enterkeyhint="done"></form>
+      <p class="note" id="mvNote2">Optional. Everyone in the game sees it.</p>
+    </div>
     <details class="more"><summary>Join a different game</summary><div class="more-in">
       <div class="row"><input type="text" id="codeIn" maxlength="24" placeholder="Game code, e.g. kost-family" autocomplete="off" aria-label="Game code"><button class="btn" id="codeBtn" type="button">Join</button></div>
     </div></details>
@@ -250,7 +286,7 @@ details.more[open] summary::after{content:"−"}
 .play{position:relative;z-index:1;margin:0 auto;padding:2px max(6px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 /* Bigger screens: size the card so the whole play screen fits the window height, and scale tile text with the card. */
 /* Wider screens: play tiles stay square however many words they hold (contain:size); long squares shrink their text (fitTiles). */
-@media(min-width:601px){.play{max-width:max(420px,min(640px,calc(100dvh - 300px)))}#slotPlay .grid{container-type:inline-size}#slotPlay .tile{font-size:clamp(12px,3.3cqi,16px);contain:size}}
+@media(min-width:601px){.play{max-width:max(400px,min(640px,calc(100dvh - 350px)))}#slotPlay .grid{container-type:inline-size}#slotPlay .tile{font-size:clamp(12px,3.3cqi,16px);contain:size}}
 .modebar{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:8px 12px 8px 8px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(#185242,#113f33);box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07)}
 .modebar.flash{animation:mflash 1.8s ease-out}
 @keyframes mflash{0%,30%,60%{box-shadow:0 0 0 3px var(--gold),0 0 26px rgba(255,204,61,.55)}15%,45%{box-shadow:0 0 0 3px rgba(255,204,61,.25)}}
@@ -276,6 +312,36 @@ details.more[open] summary::after{content:"−"}
 .chip.away{opacity:.55}
 .pfoot{text-align:center;color:var(--soft);font-size:14px;margin:14px 0 2px}
 .pfoot b{color:var(--ink)}
+/* Movie night, in thumb reach under the card: the "Christmas" count, a ticket to tap when they say the
+   title, and the rating. */
+.mbar{display:flex;gap:6px;margin:12px 0 0}
+.mbar button{position:relative;min-height:50px;border-radius:14px;display:flex;flex-direction:column;justify-content:center;gap:2px;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .12s}
+.mbar button:active{transform:scale(.95)}
+.mbar small{font-size:11.5px;font-weight:700;line-height:1.1;white-space:nowrap}
+/* "Christmas": the tree and the count over the word. */
+.mb-x{flex:none;align-items:center;padding:3px 10px;border:1px solid #145c33;background:linear-gradient(#27894f,#1b6b3d);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.25)}
+.mb-n{display:flex;align-items:center;gap:4px}
+.mb-n span{font-size:19px;line-height:1}
+.mb-x b{font:600 22px/1 Fredoka,sans-serif;color:var(--gold);transform-origin:30% 60%}
+.mb-x b.bump{animation:bump .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{35%{transform:scale(1.45)}}
+.mb-x small{color:#d6efdf}
+/* The title: a cinema ticket, with notches on both sides and a perforation down the stub. */
+.mb-t{flex:1;min-width:0;align-items:stretch;padding:4px 14px 4px 19px;border:0;background:var(--tile);color:var(--tink);text-align:left;box-shadow:inset 0 -3px 0 #e6dfd0;
+  -webkit-mask:radial-gradient(circle at 0 50%,#0000 7px,#000 7.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 7px,#000 7.5px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle at 0 50%,#0000 7px,#000 7.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 7px,#000 7.5px) right/51% 100% no-repeat}
+.mb-t::before{content:"";position:absolute;left:10px;top:7px;bottom:9px;border-left:2px dashed rgba(122,12,30,.22)}
+.mb-t small{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--red)}
+.mb-t small span{font-size:13px;letter-spacing:0}
+.mb-t b{font:600 16px/1.2 Fredoka,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-t i{position:absolute;top:5px;right:11px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;background:var(--red);color:#fff;font:600 13px/1 Fredoka,sans-serif;font-style:normal}
+.mb-r{flex:none;width:54px;align-items:center;padding:3px;border:1px solid var(--line);background:var(--panel);color:var(--soft)}
+.mb-r span{font-size:21px;line-height:1}
+.mb-r small{font-size:11px;line-height:1}
+.tvx{width:1.05em;height:1.05em;vertical-align:-.15em}
+.xfly{position:absolute;left:50%;bottom:100%;pointer-events:none;white-space:nowrap;font:600 17px/1 Fredoka,sans-serif;color:var(--gold);text-shadow:0 2px 8px rgba(0,0,0,.7);animation:xfly 1s ease-out forwards}
+@keyframes xfly{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}25%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-40px)}}
+body.playing.mvon .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* Pattern boards: a 5x5 grid of bulbs, like the board in a bingo hall */
 .pb{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;width:46px;aspect-ratio:1;padding:5px;border-radius:10px;background:#071d16;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
 .pb i{border-radius:50%;background:rgba(255,255,255,.13);transition:background-color .3s,box-shadow .3s}
@@ -311,7 +377,7 @@ details.more[open] summary::after{content:"−"}
 .tile.free{background:#1f7a46;color:#fff;box-shadow:inset 0 -4px 0 #145c33;padding:0}
 .tile.free svg{width:86%;height:86%;overflow:visible}
 .tile.free .ft{font:700 25px Fredoka,sans-serif;fill:#fff;stroke:#6e0a1a;stroke-width:5px;stroke-linejoin:round;paint-order:stroke}
-/* Pattern games: squares outside the pattern sink into the card; squares in it get a coloured ring. */
+/* Pattern games: squares outside the pattern sink into the card; squares in it get a colored ring. */
 .grid.pat .tile:not(.in){background:rgba(255,232,224,.4);color:rgba(48,8,16,.62);box-shadow:none}
 .grid.pat .tile.mk:not(.in){background:#2a5c46;color:rgba(255,255,255,.22)}
 .grid.pat .tile.mk:not(.in)::after{opacity:.5}
@@ -348,6 +414,21 @@ details.more[open] summary::after{content:"−"}
      words shrinks its text to fit (fitTiles) instead of making every row taller. */
   #slotPlay .tile{min-height:0;contain:size}
 }
+/* Short phones (iPhone SE and the like, or any phone with Safari's toolbars showing): a little tighter all
+   round, so the card and the movie bar both fit without scrolling. */
+@media(max-width:600px) and (max-height:720px){
+  body.playing .modebar{margin-top:2px;margin-bottom:6px;padding-top:4px;padding-bottom:4px}
+  body.playing .modebar .pb{width:38px}
+  .srow{margin-bottom:6px}
+  #slotPlay .card{margin-top:6px}
+  #slotPlay .letters{margin-bottom:4px}
+  #slotPlay .orn{width:32px;font-size:18px}
+  /* Rows can go down to 62px, except on 320px-wide phones, whose narrow squares need the full 66px. */
+  #slotPlay .grid{grid-template-rows:repeat(5,minmax(62px,1fr))}
+  @media(max-width:340px){#slotPlay .grid{grid-template-rows:repeat(5,minmax(66px,1fr))}}
+  .mbar{margin-top:8px}
+  .mbar button{min-height:46px}
+}
 </style>
 <main class="play" id="play" hidden>
   <div class="modebar" id="modeBar">
@@ -360,11 +441,16 @@ details.more[open] summary::after{content:"−"}
     <div class="strip" id="strip" role="group" aria-label="Other players"></div>
   </div>
   <div id="slotPlay"></div>
-  <p class="pfoot"><b id="count">0 of 24 marked</b> · Tap a marked square to undo</p>
+  <p class="pfoot" id="pfoot"><b id="count">0 of 24 marked</b> · Tap a marked square to undo</p>
+  <div class="mbar" id="mbar" hidden>
+    <button class="mb-x" id="xBtn" type="button"><span class="mb-n"><span aria-hidden="true">🎄</span><b id="xNum">0</b></span><small id="xCap">“Christmas”</small></button>
+    <button class="mb-t" id="tBtn" type="button"><small><span aria-hidden="true">🎬</span> They said</small><b id="tLbl">the title!</b><i id="tNum" aria-hidden="true" hidden>0</i></button>
+    <button class="mb-r" id="rBtn" type="button" aria-haspopup="dialog"><span id="rIco" aria-hidden="true">⭐</span><small id="rCap">Rate</small></button>
+  </div>
 </main>
 
 <style>
-/* ---- Game menu: a bottom sheet on phones, a centred dialog on wider screens ---- */
+/* ---- Game menu: a bottom sheet on phones, a centered dialog on wider screens ---- */
 .sheet-ov{position:fixed;inset:0;z-index:22;display:none}
 .sheet-ov.show{display:block}
 .sheet-bg{position:absolute;inset:0;background:rgba(3,15,11,.64);opacity:0;transition:opacity .3s}
@@ -403,7 +489,7 @@ details.more[open] summary::after{content:"−"}
 .mini i.el{background:#4a8574}
 .mini i.w{background:var(--gold)}
 .mini i.h{background:transparent;box-shadow:inset 0 0 0 2px var(--gold)}
-.pn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn{font-weight:700;overflow-wrap:anywhere}
 .pn .dot{display:inline-block;vertical-align:-2px;margin-right:6px}
 .pn em{font-style:normal;font-weight:400;color:var(--soft);font-size:14px}
 .ps{font-size:14px;color:var(--soft)}
@@ -414,6 +500,12 @@ details.more[open] summary::after{content:"−"}
 .vote b{display:block;font:600 18px/1.2 Fredoka,sans-serif}
 .vote span{font-size:15px;color:var(--soft)}
 .vote.on{border-color:#ff4d5e}
+.mvrow{width:100%;display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 10px 12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);text-align:left;font-family:inherit}
+.mvr-i{font-size:26px;line-height:1}
+.mvr-t{flex:1;min-width:0;display:grid;gap:2px}
+.mvr-t b{font:600 18px/1.2 Fredoka,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvr-t small{font-size:14px;color:var(--soft)}
+.mvr-go{font:600 26px/1 Fredoka,sans-serif;color:var(--gold)}
 </style>
 <div class="sheet-ov" id="menu">
   <div class="sheet-bg" id="menuBg"></div>
@@ -427,6 +519,7 @@ details.more[open] summary::after{content:"−"}
     <div class="sh-body">
       <h3>Who's winning</h3>
       <div class="players" id="players"></div>
+      <button class="mvrow" id="mvRow" type="button" aria-haspopup="dialog" hidden><span class="mvr-i" aria-hidden="true">🎬</span><span class="mvr-t"><b id="mvRowT">Tonight's movie</b><small id="mvRowS"></small></span><span class="mvr-go" aria-hidden="true">›</span></button>
       <div class="vote" id="voteBox">
         <div><b>Too bad to finish?</b><span id="voteTxt">Vote to X-Mas this movie.</span></div>
         <button class="btn red" id="voteBtn" type="button">X-Mas it</button>
@@ -472,6 +565,32 @@ details.more[open] summary::after{content:"−"}
 .tk-e em{font-style:normal;color:var(--gold)}
 @keyframes tke{0%{transform:translateY(50px) scale(.3);opacity:0}12%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateY(-44vh) scale(.85);opacity:0}}
 @keyframes tks{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+/* "They said the title!": a gold banner drops in on every phone in the game. */
+.tsaid{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 70px);width:min(calc(100% - 28px),420px);background:linear-gradient(#ffdc6b,#ffc21f);color:#3a2a00;border-radius:22px;padding:12px 18px 13px;text-align:center;box-shadow:0 0 0 4px rgba(255,255,255,.25),0 18px 44px rgba(0,0,0,.55);animation:tsaid 4.6s cubic-bezier(.2,1.2,.4,1) forwards}
+.tsaid > i{display:block;font-size:46px;line-height:1;font-style:normal;transform-origin:30% 80%;animation:clap .32s ease-in-out 4 alternate}
+.tsaid b{display:block;margin-top:4px;font:700 25px/1.1 Fredoka,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.tsaid q{display:block;margin-top:5px;font:600 19px/1.2 Fredoka,sans-serif;color:#7a0c1e;overflow-wrap:anywhere}
+.tsaid span{display:block;margin-top:6px;font:700 13px/1.2 "Atkinson Hyperlegible",sans-serif;color:#6b5200}
+@keyframes tsaid{0%{transform:translate(-50%,-40px) scale(.4);opacity:0}9%{transform:translate(-50%,0) scale(1.06);opacity:1}14%{transform:translate(-50%,0) scale(1)}88%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-16px);opacity:0}}
+@keyframes clap{to{transform:rotate(-14deg)}}
+/* ---- Tonight's movie: the title, the counts, and everyone's rating ---- */
+.mv-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.mv-stats > div{background:var(--bg2);border-radius:14px;padding:10px 12px;display:grid;align-content:start;gap:3px}
+.mv-stats b{font:600 30px/1 Fredoka,sans-serif;color:var(--gold)}
+.mv-stats span{font-size:14px;line-height:1.25;color:var(--soft)}
+#mvFix,#mvUndo,#nextMv{justify-self:start;display:inline-block;margin:4px 0 -6px -6px;font-size:15px}
+#nextMv{margin-top:14px}
+.rates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rates button{position:relative;display:grid;justify-items:center;gap:5px;padding:10px 2px 9px;border-radius:16px;border:2px solid transparent;background:var(--bg2);color:var(--ink);font:600 14px/1.1 Fredoka,sans-serif;transition:transform .12s}
+.rates button:active{transform:scale(.94)}
+.rates button > span{font-size:30px;line-height:1}
+.rates button[aria-pressed=true]{border-color:var(--gold);background:#1d5847}
+.rates button[data-r="4"][aria-pressed=true]{border-color:#ff4d5e;background:#4a1c26}
+.rates i{position:absolute;top:-8px;right:-3px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;background:var(--gold);color:#3a2a00;font:700 12px/1 "Atkinson Hyperlegible",sans-serif;font-style:normal}
+.rated{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.rated > span{display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:999px;padding:5px 12px 5px 9px;font-size:14px}
+.rated .dot{width:12px;height:12px}
+.rated em{font-style:normal;color:var(--soft)}
 </style>
 <div class="sheet-ov" id="talk">
   <div class="sheet-bg"></div>
@@ -485,6 +604,42 @@ details.more[open] summary::after{content:"−"}
       <div class="tk-to" id="talkTo" role="group" aria-label="Send to"></div>
       <div class="tk-emos" id="talkEmo"></div>
       <div class="tk-lines" id="talkLines"></div>
+    </div>
+  </div>
+</div>
+<div class="sheet-ov" id="movie">
+  <div class="sheet-bg"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="movieT">
+    <div class="sh-top">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="sh-head"><h2 id="movieT">Tonight's movie</h2><button class="x" type="button" aria-label="Close">×</button></div>
+    </div>
+    <div class="sh-body">
+      <form class="row" id="mvForm"><input type="text" id="mvIn" maxlength="60" placeholder="What are we watching?" autocomplete="off" aria-label="Movie title" enterkeyhint="done"><button class="btn gold" type="submit" id="mvSave">Save</button></form>
+      <p class="note" id="mvNote">Everyone in the game sees it.</p>
+      <button class="linkbtn" id="mvFix" type="button" hidden>Same movie? Just fix the title</button>
+      <div class="mv-stats">
+        <div><b id="mvX">0</b><span id="mvXl">times “Christmas”</span><button class="linkbtn" id="mvUndo" type="button" hidden>Undo my +1</button></div>
+        <div><b id="mvT">0</b><span id="mvTl">times they said the title</span></div>
+      </div>
+      <h3>How's the movie?</h3>
+      <div class="rates" id="rates" role="group" aria-label="Your rating"></div>
+      <p class="note" id="xNote"></p>
+      <div class="rated" id="rated"></div>
+      <button class="linkbtn" id="nextMv" type="button">Start the next movie</button>
+    </div>
+  </div>
+</div>
+<div class="sheet-ov" id="namer">
+  <div class="sheet-bg"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="namerT">
+    <div class="sh-top">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="sh-head"><h2 id="namerT">Holiday name maker</h2><button class="x" type="button" aria-label="Close">×</button></div>
+    </div>
+    <div class="sh-body">
+      <ol class="nm-dots" id="nmDots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+      <div id="nmBody"></div>
     </div>
   </div>
 </div>
@@ -524,7 +679,7 @@ body.r h1 span{color:#ff4d5e}
 body.r .rtag{display:inline-block}
 body.r h1{font-size:clamp(19px,5.6vw,40px)}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.btn,.cc,.dk-t,.opt,.chip,.talkbtn,.tk-to button,.tk-emos button,.tk-lines button{-webkit-user-select:none;user-select:none}
+.btn,.cc,.dk-t,.opt,.chip,.talkbtn,.tk-to button,.tk-emos button,.tk-lines button,.rates button,.mvrow,.hmake,.nm-opts button{-webkit-user-select:none;user-select:none}
 </style>
 <div class="ov" id="bingo" role="dialog" aria-modal="true" aria-labelledby="bingoT">
   <div class="dlg" style="text-align:center">
@@ -579,11 +734,11 @@ const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" wid
 // locked: the card is in play mode. step: which setup step to show when unlocked.
 let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false,mode:"line",locked:false,step:0,code:"",off:[],decks:[]};
 let db=null,uid=null,meRef=null,gameRef=null,unsubs=[],peers=[],peerCustom=[],code="main",lastLines={},armed=false;
-let shared=false,gameSeen=false,gameBy="",sel="line",selTouched=false,lastWin=0;
+let shared=false,gameSeen=false,gameBy="",sel="line",selTouched=false,lastWin=0,peersReady=false;
 
 /* ---- Game modes: classic bingo-hall patterns plus a few holiday ones ----
    A pattern is a list of shapes, each a 25-bit mask (bit i = square i, 12 = free).
-   You win when `need` shapes are complete. In `art`, letters also colour the
+   You win when `need` shapes are complete. In `art`, letters also color the
    preview bulbs: # gold, g green, s star, t trunk, r red, w white, b bow, i ice. */
 const FREE_B=1<<12,ALL_B=(1<<25)-1;
 const toMask=a=>a.reduce((m,i)=>m|1<<i,0);
@@ -748,6 +903,7 @@ function updateNext(){
 $("nextBtn").onclick=()=>{
   const n=S.step;
   if(n===1&&!saveWho())return;
+  if(n===2){const t=saveTitle($("mvIn2").value);if(t)toast(`Tonight's movie: “${t}”`)}
   if(n===3&&sel!==S.mode)chooseMode(sel);
   if(n===4){lockIn();return}
   showStep(n+1,1);
@@ -756,9 +912,82 @@ $("backBtn").onclick=()=>showStep(S.step-1,-1);
 $("st1").addEventListener("submit",e=>{e.preventDefault();$("nextBtn").click()});
 function fillWho(){
   if(document.activeElement!==$("nameIn"))$("nameIn").value=S.name;
-  $("colors").innerHTML=COLORS.map((c,i)=>`<button type="button" class="cbtn" style="background:${c}" aria-label="Colour ${i+1}" aria-pressed="${S.color===i}" data-c="${i}"></button>`).join("");
+  hCard();
+  $("colors").innerHTML=COLORS.map((c,i)=>`<button type="button" class="cbtn" style="background:${c}" aria-label="Color ${i+1}" aria-pressed="${S.color===i}" data-c="${i}"></button>`).join("");
 }
-function saveWho(){const n=clean($("nameIn").value).slice(0,20);if(!n){$("nameIn").focus();toast("Type your name first.");return false}S.name=n;S.seen=true;hideToast();save();render();return true}
+/* ---- Holiday name maker: five quick questions make a name like "King Snow Sprinkle Sam of Candytown" ----
+   Your name, then naughty or nice (picks the first word), favorite cookie (the second), a crown (the title) and a
+   hometown (the place). Shuffle re-picks the two words. Chips and smack talk use the short form, "King Sam". */
+const HN_NN={nice:["😇","Nice",["Snow","Twinkle","Jingle","Merry","Holly","Sparkle","Snuggle"]],
+  naughty:["😈","Naughty",["Coal","Sneaky","Grumble","Rascal","Snowball","Mischief","Humbug"]],
+  both:["🙃","A bit of both",["Topsy","Jumble","Frosty","Wiggle","Ruckus","Kerfuffle"]]};
+const HN_COOKIE={sugar:["⭐","Sugar cookie",["Sprinkle","Frosting","Sugarplum"]],ginger:["🏠","Gingerbread",["Gingersnap","Gingerbread","Ginger"]],
+  snicker:["🌀","Snickerdoodle",["Snickerdoodle","Cinnamon","Doodle"]],choc:["🍫","Chocolate chip",["Chocochip","Fudge","Choco"]],
+  mint:["🍬","Peppermint bark",["Peppermint","Minty","Swirly"]],short:["🧈","Shortbread",["Shortbread","Buttercup","Crumble"]]};
+const HN_CROWN={king:["👑","King"],queen:["👑","Queen"],prince:["🤴","Prince"],princess:["👸","Princess"],duke:["🎩","Duke"],duchess:["💎","Duchess"],captain:["⚓","Captain"],elf:["🧝","Head Elf"]};
+const HN_TOWN={candy:["🍭","Candytown"],pole:["❄️","the North Pole"],tinsel:["✨","Tinseltown"],gumdrop:["⛰️","Gumdrop Hill"],cocoa:["☕","Cocoa Cove"],globe:["🔮","Snowglobe City"]};
+const HN_QS=[["nn","Naughty or nice?",HN_NN],["ck","Favorite cookie?",HN_COOKIE],["cr","Pick your crown",HN_CROWN],["ht","Holiday hometown?",HN_TOWN]];
+// A saved holiday name counts only if every part is still on the lists.
+const hnOK=h=>!!(h&&HN_NN[h.nn]&&HN_COOKIE[h.ck]&&HN_CROWN[h.cr]&&HN_TOWN[h.ht]&&HN_NN[h.nn][2].includes(h.v)&&HN_COOKIE[h.ck][2].includes(h.k));
+const hol=()=>hnOK(S.hol)?S.hol:null;
+const hnFull=(h,first)=>[HN_CROWN[h.cr][1],h.v,h.k,first].filter(Boolean).join(" ")+" of "+HN_TOWN[h.ht][1];
+const hnShort=(h,first)=>{const s=`${HN_CROWN[h.cr][1]} ${first}`;return s.length<=20?s:first};
+// What everyone else sees: the short form on chips and in smack talk, the full name on the scoreboard.
+const myName=()=>{const h=hol();return h&&S.name?hnShort(h,S.name):S.name};
+const myFull=()=>{const h=hol();return h&&S.name?hnFull(h,S.name).slice(0,80):""};
+// Picks the two words, never echoing the hometown ("Snow … of Snowglobe City") or each other ("Frosty Frosting").
+function hnWords(h){
+  const town=HN_TOWN[h.ht][1].replace(/^the /,"").toLowerCase(),root=w=>w.toLowerCase().slice(0,4);
+  const one=(list,not)=>{let ok=list.filter(w=>w!==not&&!town.startsWith(root(w)));if(!ok.length)ok=list.filter(w=>w!==not);if(!ok.length)ok=list;return ok[Math.floor(Math.random()*ok.length)]};
+  const v=one(HN_NN[h.nn][2],h.v),ks=HN_COOKIE[h.ck][2].filter(w=>root(w)!==root(v));
+  return {...h,v,k:one(ks.length?ks:HN_COOKIE[h.ck][2],h.k)};
+}
+let nmAt=0,nmA={},nmFirst="",nmBusy=false;
+function nmOpen(){nmFirst=clean($("nameIn").value).slice(0,20);nmA=hol()?{...S.hol}:{};nmAt=0;nmShow();namer.open()}
+function nmShow(again){
+  [...$("nmDots").children].forEach((d,i)=>{d.className=i<nmAt?"done":i===nmAt?"on":""});
+  const b=$("nmBody");nmBusy=false;
+  if(nmAt===0){
+    b.innerHTML=`<p class="nm-k">Question 1 of 5</p><h3 class="nm-q" id="nmQ" tabindex="-1">First, what's your name?</h3>
+      <form class="row nm-form" id="nmForm"><input type="text" id="nmName" maxlength="20" placeholder="Your first name" autocomplete="given-name" aria-labelledby="nmQ" enterkeyhint="next"><button class="btn gold" type="submit">Next</button></form>`;
+    $("nmName").value=nmFirst;
+    $("nmForm").onsubmit=e=>{e.preventDefault();const n=clean($("nmName").value).slice(0,20);if(!n){toast("Type your name first.");$("nmName").focus();return}nmFirst=n;nmAt=1;nmShow()};
+  }else if(nmAt<=4){
+    const [key,q,opts]=HN_QS[nmAt-1];
+    b.innerHTML=`<p class="nm-k">Question ${nmAt+1} of 5</p><h3 class="nm-q" id="nmQ" tabindex="-1">${q}</h3>
+      <div class="nm-opts" role="group" aria-labelledby="nmQ">${Object.entries(opts).map(([id,[ic,lab]])=>`<button type="button" data-v="${id}" aria-pressed="${nmA[key]===id}"><span aria-hidden="true">${ic}</span>${esc(lab)}</button>`).join("")}</div>
+      <button class="linkbtn nm-back" type="button" id="nmBack">Back</button>`;
+    b.querySelector(".nm-opts").onclick=e=>{
+      const x=e.target.closest("button");if(!x||nmBusy)return;nmBusy=true;
+      nmA[key]=x.dataset.v;[...x.parentNode.children].forEach(y=>y.setAttribute("aria-pressed",y===x));buzz(8);
+      setTimeout(()=>{nmAt++;if(nmAt>4)nmA=hnWords(nmA);nmShow()},calm?0:240);
+    };
+    $("nmBack").onclick=()=>{nmAt--;nmShow()};
+  }else{
+    b.innerHTML=`<p class="nm-k nm-c">Your holiday name is…</p><p class="nm-name" id="nmOut" tabindex="-1">${esc(hnFull(nmA,nmFirst))}</p>
+      <div class="nm-acts"><button class="btn gold" type="button" id="nmUse">Use it!</button><button class="btn" type="button" id="nmShuf"><span aria-hidden="true">🎲</span> Shuffle</button></div>
+      <button class="linkbtn nm-back" type="button" id="nmAgain">Start over</button>`;
+    $("nmUse").onclick=nmUse;$("nmShuf").onclick=()=>{nmA=hnWords(nmA);nmShow(true)};$("nmAgain").onclick=()=>{nmA={};nmAt=1;nmShow()};
+    stars(again?6:20);buzz(again?12:[20,40,70]);
+  }
+  setTimeout(()=>{const f=nmAt===0&&!nmFirst?$("nmName"):$("nmOut")||$("nmQ");if(f)f.focus({preventScroll:true})},90);
+}
+function nmUse(){
+  S.hol={nn:nmA.nn,ck:nmA.ck,cr:nmA.cr,ht:nmA.ht,v:nmA.v,k:nmA.k};
+  $("nameIn").value=nmFirst;if(S.seen)S.name=nmFirst;
+  save();namer.close();hCard();render();
+  toast(`All hail ${hnFull(S.hol,nmFirst)}!`);
+}
+// Step 1 shows the holiday name in place of the button, and keeps it in step with the name being typed.
+function hCard(){
+  const h=hol();$("hCard").hidden=!h;$("makeBtn").hidden=!!h;
+  if(h)$("hCardT").textContent=hnFull(h,clean($("nameIn").value).slice(0,20));
+}
+$("makeBtn").onclick=nmOpen;$("hRedo").onclick=nmOpen;
+$("hDrop").onclick=()=>{S.hol=null;save();hCard();render()};
+$("nameIn").addEventListener("input",hCard);
+// Next with no name opens the maker, which starts by asking for it.
+function saveWho(){const n=clean($("nameIn").value).slice(0,20);if(!n){nmOpen();return false}S.name=n;S.seen=true;hideToast();save();render();return true}
 $("colors").addEventListener("click",e=>{const b=e.target.closest(".cbtn");if(!b)return;S.color=+b.dataset.c;[...$("colors").children].forEach(x=>x.setAttribute("aria-pressed",x===b));save();buzz(8)});
 function optHTML(P){return `<button type="button" class="opt" aria-pressed="false" data-id="${P.id}"><span class="pb" aria-hidden="true"></span>${esc(P.name)}${P.id===S.mode?'<span class="now">Now</span>':""}</button>`}
 function renderPick(){
@@ -842,7 +1071,7 @@ function chooseMode(id){
   applyMode(id,"mine");
   if(!shared||!gameRef)return;
   modeWrites++;
-  gameRef.set({p:S.mode,by:uid,n:(S.name||"Player").slice(0,20),t:stamp()})
+  gameRef.set({p:S.mode,by:uid,n:(myName()||"Player").slice(0,20),t:stamp()})
     .catch(()=>{quietTill=Date.now()+4000;toast("Couldn't change the game for everyone. Try again.")})
     .finally(()=>modeWrites--);
 }
@@ -926,11 +1155,11 @@ $("cardsBox").addEventListener("toggle",()=>renderDecks(true));
 /* ---- Players ---- */
 function players(){
   const P=pat(),now=Date.now(),m0=mask(S.marks);
-  const list=[{me:true,n:S.name||"You",c:S.color,m:m0,ev:evalPat(m0,P),b:S.bingoAt,v:!!S.vote,xa:S.xa||0}];
+  const list=[{me:true,n:myName()||"You",f:myFull(),c:S.color,m:m0,ev:evalPat(m0,P),b:S.bingoAt,v:!!S.vote,xa:S.xa||0}];
   for(const q of peers){if(q.id===uid||typeof q.n!=="string")continue;
     const age=now-(q.t&&q.t.toMillis?q.t.toMillis():now);if(age>GONE_MS)continue;
     const m=(q.m|0)&ALL_B;
-    list.push({me:false,id:q.id,n:clean(q.n).slice(0,20)||"Player",c:Math.max(0,Math.min(4,q.c|0)),m,ev:evalPat(m,P),b:+q.b||0,v:!!q.v,xa:+q.xa||0,away:q.on===false||age>AWAY_MS})}
+    list.push({me:false,id:q.id,n:clean(q.n).slice(0,20)||"Player",f:typeof q.f==="string"?clean(q.f).slice(0,80):"",c:Math.max(0,Math.min(4,q.c|0)),m,ev:evalPat(m,P),b:+q.b||0,v:!!q.v,xa:+q.xa||0,away:q.on===false||age>AWAY_MS})}
   return list;
 }
 const stat=e=>e.won?(e.wins>1?e.wins+"× BINGO":"BINGO"):e.toGo+" to go";
@@ -940,14 +1169,16 @@ function renderPlayers(){
   const first=list.filter(p=>p.ev.won).sort((a,b)=>T(a)-T(b))[0];
   list.sort((a,b)=>(b.ev.won-a.ev.won)||(a.ev.won?T(a)-T(b):a.ev.toGo-b.ev.toGo)||(bits(b.m)-bits(a.m)));
   const dot=p=>`<span class="dot" style="background:${COLORS[p.c]}"></span>`,tag=p=>`${p.me?" <em>(you)</em>":""}${p.away?" <em>(away)</em>":""}`;
-  $("players").innerHTML=list.map(p=>`<div class="pl${p===first?" lead":""}${p.away?" away":""}">${miniHTML(p,P)}<div><div class="pn">${dot(p)}${esc(p.n)}${tag(p)}</div><div class="ps">${bits(p.m&~FREE_B)} of 24 marked${p===first?" · first to bingo":""}${p.v?" · voted to X-Mas":""}</div></div><span class="badge${p.ev.won?" b":p.ev.toGo===1?" n":""}">${stat(p.ev)}</span></div>`).join("");
-  $("lobby").innerHTML=list.map(p=>`<span class="lp${p.away?" away":""}">${dot(p)}${esc(p.n)}${tag(p)}</span>`).join("");
+  $("players").innerHTML=list.map(p=>`<div class="pl${p===first?" lead":""}${p.away?" away":""}">${miniHTML(p,P)}<div><div class="pn">${dot(p)}${esc(p.f||p.n)}${tag(p)}</div><div class="ps">${bits(p.m&~FREE_B)} of 24 marked${p===first?" · first to bingo":""}${rateTag(p)}</div></div><span class="badge${p.ev.won?" b":p.ev.toGo===1?" n":""}">${stat(p.ev)}</span></div>`).join("");
+  $("lobby").innerHTML=list.map(p=>`<span class="lp${p.away?" away":""}">${dot(p)}${esc(p.f||p.n)}${tag(p)}</span>`).join("");
   // Once smack talk is reachable, each player's chip is a button that aims smack talk at them.
   const others=list.filter(p=>!p.me),el=talkOK?"button":"span";
   $("strip").innerHTML=others.map(p=>`<${el} class="chip${p.ev.won?" b":p.ev.toGo===1?" near":""}${p.away?" away":""}"${talkOK?` type="button" data-id="${esc(p.id)}"><span class="sr">Smack talk to </span>`:">"}${dot(p)}${esc(p.n)} <b>${p.ev.won?"BINGO":p.ev.toGo+" to go"}</b></${el}>`).join("");
   $("srow").hidden=!others.length;$("talkBtn").hidden=!talkOK;
-  checkX(list);
+  checkX(list);renderMovie();
 }
+// In "Who's winning": how each player rated tonight's movie.
+const rateTag=p=>{const r=rateOf(p.me?uid:p.id);return r?` · <span aria-hidden="true">${RATES[r][0]}</span> ${RATES[r][1]}`:p.v?" · voted to X-Mas":""};
 
 /* ---- Bottom sheets on the play screen: the game menu and smack talk ---- */
 const sheets=[];
@@ -967,7 +1198,7 @@ function makeSheet(id,backId){
   top.addEventListener("pointerup",end);top.addEventListener("pointercancel",end);
   sheets.push(api);return api;
 }
-const menu=makeSheet("menu","menuBtn"),talk=makeSheet("talk","talkBtn");
+const menu=makeSheet("menu","menuBtn"),talk=makeSheet("talk","talkBtn"),mvSheet=makeSheet("movie","rBtn"),namer=makeSheet("namer","makeBtn");
 function openMenu(){menu.open()}
 function closeMenu(){for(const s of sheets)s.close()}
 $("menuBtn").onclick=openMenu;
@@ -1001,7 +1232,7 @@ function sendTalk(e){
   talkAt=Date.now();talk.close();buzz(12);
   showTalk({e,to:talkTo,c:S.color,me:true});
   if(!gameRef||!uid)return;
-  gameRef.collection("talk").doc(uid).set({e,to:talkTo,n:(S.name||"Player").slice(0,20),c:S.color,t:stamp()})
+  gameRef.collection("talk").doc(uid).set({e,to:talkTo,n:(myName()||"Player").slice(0,20),c:S.color,t:stamp()})
     .catch(()=>toast("Couldn't send that. Try again."));
 }
 // The first snapshot only notes what was already said. After that, anything new from the last 45 seconds pops up
@@ -1028,6 +1259,179 @@ function showTalk(m){
   if(emo){el.className="tk-e";el.style.left=(6+Math.random()*64)+"%";el.innerHTML=`<b>${emo.e}</b>${tag}`;$("talkFx").appendChild(el);setTimeout(()=>el.remove(),3000)}
   else{const lane=$("talkLane");el.className="tk-l"+(toMe?" me":"");el.innerHTML=`${tag}<b>${esc(line)}</b>`;lane.appendChild(el);while(lane.children.length>3)lane.firstElementChild.remove();setTimeout(()=>el.remove(),4000)}
 }
+
+/* ---- Movie night: tonight's movie, the "Christmas" count, "they said the title!" and ratings ----
+   games/{code}/movie/now holds {mt title, mi movie id, by/t who set the title and when, xc/xt/xb the
+   "Christmas" count and when/by whom it last went up, tc/tt/tb the same for the title, rt ratings by uid}.
+   A different title starts a new movie (a new id, nothing counted or rated yet). After 4 quiet hours a movie
+   counts as over, so the next movie night starts fresh without anyone resetting it. */
+const TVX='<svg class="tvx" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5l3 3 3-3" fill="none" stroke="#cfe3da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="2.5" y="6.5" width="19" height="14.5" rx="3" fill="#2b4a40"/><rect x="4.5" y="8.5" width="12" height="10.5" rx="1.6" fill="#0b2e24"/><circle cx="19" cy="11" r="1" fill="#ffcc3d"/><circle cx="19" cy="14.5" r="1" fill="#cfe3da"/><path d="M6.6 10.4l7.8 6.7M14.4 10.4l-7.8 6.7" stroke="#ff4d5e" stroke-width="2.4" stroke-linecap="round"/></svg>';
+// Ratings 1 to 4. X-Mas'd is also the vote to turn the movie off.
+const RATES=[null,["❤️","Love"],["👍","Like"],["👎","Dislike"],[TVX,"X-Mas'd"]];
+const MOVIE_MS=4*3600e3,FV=()=>firebase.firestore.FieldValue,msOf=x=>x&&x.toMillis?x.toMillis():0;
+// movieOK: the movie doc can be read (the rules allow it). M: its latest data.
+// movieFailed: the movie doc can't be read (rules not published), so votes work the old way. xUser: this player has voted.
+let movieOK=false,movieReady=false,movieFailed=false,xUser=false,M=null,lastMt=null,xSeenAt=0,xMine=0,undoTill=0,tSeenAt=0,bannerAt=0,xMovie="",nextArm=false,ratedHTML="";
+function movieRef(){return gameRef&&gameRef.collection("movie").doc("now")}
+// The movie now showing, or null if there isn't one yet or the last one went quiet hours ago.
+function movie(){return movieOK&&M&&Date.now()-Math.max(msOf(M.t),msOf(M.xt),msOf(M.tt))<MOVIE_MS?M:null}
+const busy=m=>!!m&&(m.xc>0||m.tc>0||Object.keys(m.rt||{}).length>0);
+const rateOf=id=>{const m=movie(),r=m&&m.rt&&id?m.rt[id]:0;return r>=1&&r<=4?r|0:0};
+const ord=n=>n+(n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th");
+$("rates").innerHTML=RATES.slice(1).map(([ic,l],k)=>`<button type="button" data-r="${k+1}" aria-pressed="false"><span aria-hidden="true">${ic}</span>${l}<i hidden></i></button>`).join("");
+function newMovie(mt){
+  if(S.vote){S.vote=false;save()}
+  const z=firebase.firestore.Timestamp.fromMillis(0);
+  return movieRef().set({mt,mi:Date.now().toString(36)+Math.random().toString(36).slice(2,6),by:uid,t:stamp(),xc:0,xt:z,xb:"",tc:0,tt:z,tb:"",rt:{}});
+}
+// A different title starts a new movie, unless nothing has been counted or rated yet, or `fix` says it's
+// the same movie with its title corrected. Returns the title saved, or null if nothing changed.
+function saveTitle(raw,fix){
+  if(!movieOK||!movieRef())return null;
+  const t=clean(raw).slice(0,60),m=movie();
+  if(m?t===m.mt:!t)return null;
+  (m&&(fix||!busy(m))?movieRef().update({mt:t,by:uid,t:stamp()}):newMovie(t)).catch(()=>toast("Couldn't save the movie title. Try again."));
+  return t;
+}
+// "Christmas" +1. If someone else counted one a moment ago, it's the same one, so it isn't counted twice.
+function xTap(){
+  if(!movieOK||!movieRef())return;
+  const m=movie(),now=Date.now();
+  if(m&&m.xb&&m.xb!==uid&&now-xSeenAt<3000){xFly(`${nameOf(m.xb)||"Someone"} got it`);buzz(8);return}
+  if(now-xMine<400)return;
+  xMine=now;undoTill=now+4500;buzz(12);xFly("+1");
+  if(!m)newMovie("").catch(()=>{});
+  movieRef().update({xc:FV().increment(1),xt:stamp(),xb:uid}).catch(()=>{});
+  setTimeout(renderMovie,4600);
+}
+function xUndo(){
+  const m=movie();if(!m||m.xb!==uid||!(m.xc>0))return;
+  undoTill=0;buzz([10,40,10]);xFly("−1");
+  movieRef().update({xc:FV().increment(-1),xb:""}).catch(()=>toast("Couldn't undo that one."));
+}
+function xFly(txt){if(calm)return;const el=document.createElement("span");el.className="xfly";el.setAttribute("aria-hidden","true");el.textContent=txt;$("xBtn").appendChild(el);setTimeout(()=>el.remove(),1050)}
+function bumpX(){const b=$("xNum");b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}
+// Tap counts; hold takes back your own last +1.
+{const b=$("xBtn");let t=0,held=false;
+ b.addEventListener("pointerdown",()=>{clearTimeout(t);held=false;const m=movie();if(m&&m.xb===uid&&m.xc>0)t=setTimeout(()=>{held=true;xUndo()},600)});
+ for(const ev of ["pointerup","pointerleave","pointercancel"])b.addEventListener(ev,()=>clearTimeout(t));
+ b.addEventListener("contextmenu",e=>e.preventDefault());
+ b.addEventListener("click",()=>{if(held){held=false;return}xTap()})}
+// "They said the title!" The first tap counts and pops up on every phone; taps in the next 15 seconds are the same moment.
+function tTap(){
+  if(!movieOK||!movieRef())return;
+  const m=movie(),now=Date.now();
+  if(m&&m.tc>0&&now-tSeenAt<15e3){toast(`${m.tb===uid?"You":nameOf(m.tb)||"Someone"} already called it!`);return}
+  if(!m)newMovie("").catch(()=>{});
+  movieRef().update({tc:FV().increment(1),tt:stamp(),tb:uid}).catch(()=>{});
+}
+function titleBanner(m){
+  const now=Date.now();if(now-bannerAt<8e3)return;bannerAt=now;
+  const who=m.tb===uid?"You":nameOf(m.tb)||"Someone";
+  $("talkSay").textContent=`They said the title! ${who} heard it first.`;
+  buzz([30,40,30,40,90]);
+  if(document.hidden)return;
+  const el=document.createElement("div");el.className="tsaid";
+  el.innerHTML=`<i aria-hidden="true">🎬</i><b>They said the title!</b>${m.mt?`<q>${esc(m.mt)}</q>`:""}<span>${esc(who)} heard it first${m.tc>1?` · ${ord(m.tc)} time tonight`:""}</span>`;
+  $("talkFx").appendChild(el);setTimeout(()=>el.remove(),4700);
+  stars(24);
+}
+// Gold and white stars falling from the top of the screen.
+function stars(n){
+  if(calm)return;
+  for(let k=0;k<n;k++){
+    const f=document.createElement("i");f.className="cf t";f.textContent="★";f.style.color=k%3?"#ffcc3d":"#fff";f.style.fontSize=(12+Math.random()*16)+"px";
+    f.style.left=Math.random()*100+"vw";f.style.setProperty("--dx",(Math.random()*120-60)+"px");f.style.setProperty("--rot",(Math.random()*720-360)+"deg");
+    f.style.animationDuration=(2.2+Math.random()*1.4)+"s";f.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(f);setTimeout(()=>f.remove(),4400);
+  }
+}
+function rateMovie(r){
+  if(!movieOK||!movieRef())return;
+  const next=rateOf(uid)===r?0:r;
+  if(!movie())newMovie("").catch(()=>{});
+  movieRef().update(new firebase.firestore.FieldPath("rt",uid),next||FV().delete()).catch(()=>toast("Couldn't save your rating. Try again."));
+  if(S.vote!==(next===4)){S.vote=next===4;save()}
+  xUser=true;buzz(10);
+  if(next===4)toast("Vote cast. A majority X-Mases the movie.");
+  renderPlayers();
+}
+// The first snapshot only notes where things stand. After that, a higher count bumps the number, and a title
+// call from the last 90 seconds pops up (a phone waking from sleep may be catching up on an old one).
+function onMovie(doc){
+  const was=movie();
+  movieOK=true;M=doc.exists?doc.data({serverTimestamps:"estimate"}):null;
+  const m=movie();
+  // An X-Mas vote left over from an earlier movie (say, last night's) doesn't count for this one.
+  if(!movieReady&&S.vote&&rateOf(uid)!==4){S.vote=false;save()}
+  if(movieReady&&m){
+    if(!was||was.mi!==m.mi){
+      // Someone else started the next movie: an X-Mas vote for the last one doesn't carry over.
+      if(m.by!==uid){if(S.vote){S.vote=false;save()}if(m.mt)toast(`${nameOf(m.by)||"Someone"} picked tonight's movie: “${m.mt}”`)}
+    }else{
+      if(m.mt!==was.mt&&m.by!==uid&&m.mt)toast(`${nameOf(m.by)||"Someone"} changed the title to “${m.mt}”`);
+      if(m.xc>was.xc){bumpX();if(m.xb!==uid)xSeenAt=Date.now()}
+      if(m.tc>was.tc&&Math.abs(Date.now()-msOf(m.tt))<90e3){tSeenAt=Date.now();titleBanner(m)}
+    }
+  }
+  // Redraw the players too: "Who's winning" shows each rating. (renderPlayers ends with renderMovie.)
+  movieReady=true;renderPlayers();
+}
+function renderMovie(){
+  const on=movieOK&&!!movieRef();
+  document.body.classList.toggle("mvon",on);
+  $("mbar").hidden=!on;$("pfoot").hidden=on;$("mvSet").hidden=!on;$("mvRow").hidden=!on;$("voteBox").hidden=on;
+  if(!on)return;
+  const m=movie(),xc=m?m.xc:0,tc=m?m.tc:0,mt=m?m.mt:"",r=rateOf(uid),mineX=!!m&&m.xb===uid&&xc>0;
+  // The bar under the card
+  $("xNum").textContent=xc;
+  $("xCap").textContent=mineX&&Date.now()<undoTill?"Hold to undo":"“Christmas”";
+  $("xBtn").setAttribute("aria-label",`Count a “Christmas”. ${xc} so far.${mineX?" Press and hold to take back your last one.":""}`);
+  const tl=mt?`“${mt}”`:"the title!";if($("tLbl").textContent!==tl){$("tLbl").textContent=tl;fitTicket()}
+  $("tNum").textContent=tc;$("tNum").hidden=!tc;
+  $("tBtn").setAttribute("aria-label",`They said the title${mt?`, “${mt}”`:""}! Said ${tc} time${tc===1?"":"s"} so far.`);
+  $("rIco").innerHTML=r?RATES[r][0]:"⭐";$("rCap").textContent=r?RATES[r][1]:"Rate";
+  $("rBtn").setAttribute("aria-label",`Tonight's movie${r?`. You picked ${RATES[r][1]}`:". Rate it"}`);
+  // The sheet, the setup field and the menu row
+  if(mt!==lastMt){lastMt=mt;for(const id of ["mvIn","mvIn2"])if(document.activeElement!==$(id))$(id).value=mt}
+  mvNotes();
+  $("mvX").textContent=xc;$("mvT").textContent=tc;$("mvXl").textContent=`${xc===1?"time":"times"} “Christmas”`;$("mvTl").textContent=`${tc===1?"time":"times"} they said the title`;$("mvUndo").hidden=!mineX;
+  $("nextMv").hidden=!(m&&(busy(m)||m.mt));
+  const tally=[0,0,0,0,0];if(m)for(const k in m.rt){const v=m.rt[k];if(v>=1&&v<=4)tally[v]++}
+  for(const b of $("rates").children){const k=+b.dataset.r,i=b.querySelector("i");b.setAttribute("aria-pressed",k===r);i.textContent=tally[k];i.hidden=!tally[k]}
+  const h=players().map(p=>({p,k:rateOf(p.me?uid:p.id)})).filter(x=>x.k).map(({p,k})=>`<span><span class="dot" style="background:${COLORS[p.c]}"></span>${esc(p.me?"You":p.n)} <span aria-hidden="true">${RATES[k][0]}</span><em class="sr">${RATES[k][1]}</em></span>`).join("");
+  if(h!==ratedHTML){ratedHTML=h;$("rated").innerHTML=h}
+  $("mvRowT").textContent=mt?`“${mt}”`:"Tonight's movie";
+  $("mvRowS").textContent=m&&(xc||tc||r)?`${xc} “Christmas” · title said ${tc}${r?` · you: ${RATES[r][1]}`:""}`:mt?"Count the Christmases and rate it":"Add the title, count the Christmases, rate it";
+}
+// A long title on the ticket gets smaller text (down to 13px) before it gets cut off.
+function fitTicket(){const b=$("tLbl");b.style.fontSize="";let fs=16;while(b.scrollWidth>b.clientWidth&&fs>13){fs-=.5;b.style.fontSize=fs+"px"}}
+new ResizeObserver(fitTicket).observe($("tBtn"));
+if(document.fonts)document.fonts.ready.then(fitTicket);
+// While a new title is being typed over a movie that already has counts or ratings, say they'll start over.
+function mvNotes(){
+  const m=movie(),b=busy(m),typed=id=>clean($(id).value).slice(0,60),diff=t=>m?t!==m.mt:!!t;
+  const warn="A new title starts a new movie, so the counts and ratings start over.";
+  $("mvNote2").textContent=b&&diff(typed("mvIn2"))?warn:"Optional. Everyone in the game sees it.";
+  const t=typed("mvIn"),newOne=b&&diff(t);
+  $("mvNote").textContent=newOne?warn:"Everyone in the game sees it.";
+  $("mvSave").textContent=newOne?"New movie":"Save";
+  $("mvFix").hidden=!(newOne&&t);
+}
+for(const id of ["mvIn","mvIn2"])$(id).addEventListener("input",mvNotes);
+$("mvForm").addEventListener("submit",e=>{e.preventDefault();const t=saveTitle($("mvIn").value);if(t===null)return;$("mvIn").blur();toast(t?`Tonight's movie: “${t}”`:"Title cleared.")});
+$("mvFix").onclick=()=>{const t=saveTitle($("mvIn").value,true);if(t)toast(`Title fixed: “${t}”`)};
+$("mvForm2").addEventListener("submit",e=>{e.preventDefault();const t=saveTitle($("mvIn2").value);$("mvIn2").blur();if(t)toast(`Tonight's movie: “${t}”`)});
+$("rates").addEventListener("click",e=>{const b=e.target.closest("button");if(b)rateMovie(+b.dataset.r)});
+$("mvUndo").onclick=xUndo;$("tBtn").onclick=tTap;
+$("rBtn").onclick=()=>mvSheet.open();$("mvRow").onclick=()=>mvSheet.open();
+$("nextMv").onclick=()=>{
+  const b=$("nextMv");
+  if(!nextArm){nextArm=true;b.textContent="Tap again to clear the title, counts and ratings";setTimeout(()=>{nextArm=false;b.textContent="Start the next movie"},3000);return}
+  nextArm=false;b.textContent="Start the next movie";
+  if(!movieOK||!movieRef())return;
+  newMovie("").catch(()=>toast("Couldn't start the next movie. Try again."));
+  $("mvIn").value="";mvNotes();$("mvIn").focus();toast("Ready for the next movie.");
+};
 async function invite(){
   const u=location.origin+location.pathname+"#"+code;
   if(navigator.share){try{await navigator.share({title:"Holiday Movie Bingo",text:"Come play holiday movie bingo with us!",url:u});return}catch(e){if(e&&e.name==="AbortError")return}}
@@ -1039,12 +1443,17 @@ $("inviteBtn").onclick=invite;$("invite2").onclick=invite;
    games/{code}                one doc per game: tonight's pattern, {p, by, n, t}
    games/{code}/players/{uid}  one summary doc per player
    games/{code}/squares/{id}   house squares, {t, by, n, ts}
-   games/{code}/talk/{uid}     each player's latest smack talk, {e, to, n, c, t} */
+   games/{code}/talk/{uid}     each player's latest smack talk, {e, to, n, c, t}
+   games/{code}/movie/now      tonight's movie: title, "Christmas" and title counts, ratings (see Movie night) */
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
-const mine=()=>({n:(S.name||"Player").slice(0,20),c:S.color,m:mask(S.marks),l:Math.min(12,evalNow().wins),b:S.bingoAt||0,v:!!S.vote,xa:S.xa||0,on:true,t:stamp()});
+// f, the full holiday name, is sent only when there is one, so plain names still pass older rules.
+const mine=()=>{const d={n:(myName()||"Player").slice(0,20),c:S.color,m:mask(S.marks),l:Math.min(12,evalNow().wins),b:S.bingoAt||0,v:!!S.vote,xa:S.xa||0,on:true,t:stamp()},f=myFull();if(f)d.f=f;return d};
 // Nothing is written until the player has a name, so nobody shows up as "Player".
-function push(){if(meRef&&S.seen)meRef.set(mine()).catch(()=>{})}
-function leave(){if(meRef&&S.seen)meRef.set({...mine(),on:false}).catch(()=>{})}
+function push(){if(meRef&&S.seen)putMe(mine())}
+function leave(){if(meRef&&S.seen)putMe({...mine(),on:false})}
+// Rules from before holiday names refuse f; then send the rest, so the player still shows up (with the short name).
+let fOK=true;
+function putMe(d){if(!fOK)delete d.f;meRef.set(d).catch(e=>{if(d.f&&e&&e.code==="permission-denied"){fOK=false;delete d.f;meRef.set(d).catch(()=>{})}})}
 // On tab close the SDK write rarely gets out in time, so send a keepalive REST request as well.
 let idTok="";
 function leaveBeacon(){
@@ -1057,14 +1466,14 @@ function shareSquare(c){
   if(!db||!uid)return;
   const ref=db.collection("games").doc(code).collection("squares").doc();
   c.k=ref.id;c.g=code;
-  ref.set({t:c.t.slice(0,50),by:uid,n:(S.name||"Player").slice(0,20),ts:stamp()}).catch(()=>{});
+  ref.set({t:c.t.slice(0,50),by:uid,n:(myName()||"Player").slice(0,20),ts:stamp()}).catch(()=>{});
 }
 function unshareSquare(c){if(db&&c.k&&c.g)db.collection("games").doc(c.g).collection("squares").doc(c.k).delete().catch(()=>{})}
 function onPlayers(snap){
-  peers=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+  peersReady=true;peers=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
   const P=pat();
   for(const q of peers){if(q.id===uid||typeof q.n!=="string")continue;
-    const w=evalPat((q.m|0)&ALL_B,P).wins;if(lastLines[q.id]!==undefined&&w>lastLines[q.id])toast(`${clean(q.n).slice(0,20)||"Player"} got BINGO!`);lastLines[q.id]=w}
+    const w=evalPat((q.m|0)&ALL_B,P).wins;if(lastLines[q.id]!==undefined&&w>lastLines[q.id])toast(`${(typeof q.f==="string"&&clean(q.f).slice(0,80))||clean(q.n).slice(0,20)||"Player"} got BINGO!`);lastLines[q.id]=w}
   render();
   if(snap.metadata.fromCache){setStatus(false,"Reconnecting…");return}
   const others=players().filter(p=>!p.me&&!p.away).length;
@@ -1100,6 +1509,7 @@ function enter(c){
   unsubs.forEach(u=>u());unsubs=[];
   lastLines={};peers=[];peerCustom=[];shared=false;gameSeen=false;gameBy="";
   talkOK=false;talkReady=false;talkSeen={};
+  movieOK=false;movieReady=false;movieFailed=false;M=null;lastMt=null;peersReady=false;xUser=false;
   const g=db.collection("games").doc(code);
   meRef=g.collection("players").doc(uid);gameRef=g;
   const fail=()=>setStatus(false,"Playing solo — can't reach the live game");
@@ -1107,6 +1517,8 @@ function enter(c){
   unsubs.push(g.collection("squares").orderBy("ts","desc").limit(100).onSnapshot(onSquares,fail));
   // If smack talk can't be read (rules not published yet), its button stays hidden and the rest plays on.
   unsubs.push(g.collection("talk").onSnapshot(onTalk,()=>{talkOK=false;renderPlayers()}));
+  // The same for movie night: without its rules, the bar under the card stays hidden.
+  unsubs.push(g.collection("movie").doc("now").onSnapshot(onMovie,()=>{movieOK=false;movieFailed=true;renderPlayers()}));
   // If the game doc can't be read (older rules), each phone keeps its own pattern.
   unsubs.push(g.onSnapshot(onGame,()=>{shared=false;gameSeen=true;render()}));
   push();render();
@@ -1149,20 +1561,29 @@ function toggleR(){S.rmode=!S.rmode;if(S.marks.filter(Boolean).length<=1){deal()
 t.addEventListener("pointerdown",()=>{stop();hold=setTimeout(toggleR,3000)});
 for(const ev of ["pointerup","pointerleave","pointercancel"])t.addEventListener(ev,stop);
 t.addEventListener("contextmenu",e=>e.preventDefault())}
-$("voteBtn").onclick=()=>{S.vote=!S.vote;save();render();if(S.vote)toast("Vote cast. A majority X-Mases the movie.")};
-$("xmasDeal").onclick=()=>{$("xmas").classList.remove("show");deal();S.locked=false;save();show(3);toast("Fresh card dealt. Pick the next game!")};
+$("voteBtn").onclick=()=>{S.vote=!S.vote;xUser=true;save();render();if(S.vote)toast("Vote cast. A majority X-Mases the movie.")};
+// The first phone to deal fresh cards also clears the X-Mas'd movie, so the next one starts at zero.
+$("xmasDeal").onclick=()=>{
+  $("xmas").classList.remove("show");
+  if(movieOK&&movieRef()&&M&&M.mi===xMovie)newMovie("").catch(()=>{});
+  deal();S.locked=false;save();show(movieOK?2:3);toast(movieOK?"Fresh card dealt. What's the next movie?":"Fresh card dealt. Pick the next game!");
+};
 $("xmasKeep").onclick=()=>$("xmas").classList.remove("show");
 function checkX(list){
   const act=list.filter(p=>!p.away);const n=act.length,v=act.filter(p=>p.v).length,need=Math.floor(n/2)+1;
   $("voteTxt").textContent=v?`${v} of ${n} voted. ${need} needed.`:`${need} of ${n} vote${need>1?"s":""} X-Mases this movie.`;
+  $("xNote").textContent=v?`${v} of ${n} voted to X-Mas it. ${need} needed.`:`X-Mas'd is also a vote to turn the movie off. ${need} of ${n} needed.`;
   $("voteBtn").textContent=S.vote?"Take back my vote":"X-Mas it";
   $("voteBox").classList.toggle("on",!!S.vote);
+  // Votes only count once this phone knows who's in the game and whether its own vote is for this movie,
+  // so a vote saved from an earlier movie can't X-Mas the next one the moment the app opens.
+  if(!xUser&&!(peersReady&&(movieReady||movieFailed)))return;
   const now=Date.now(),quiet=now-(S.xSeen||0)>60e3;
   const px=Math.max(0,...list.filter(p=>!p.me).map(p=>p.xa||0));
   if(quiet&&v>0&&v>=need)fireX(now);
   else if(quiet&&px>(S.xSeen||0)&&Math.abs(now-px)<5*60e3)fireX(px);
 }
-function fireX(at){S.xSeen=at;S.xa=at;S.vote=false;store();closeMenu();$("xmas").classList.add("show");setTimeout(()=>{push();render()},0)}
+function fireX(at){S.xSeen=at;S.xa=at;S.vote=false;xMovie=M&&M.mi||"";store();closeMenu();$("xmas").classList.add("show");setTimeout(()=>{push();render()},0)}
 
 /* ---- Start ---- */
 load();

@@ -2,7 +2,8 @@
 
 A multiplayer bingo game for watching cheesy holiday TV movies. Every player
 gets their own random card; the game code shares tonight's pattern, scores,
-house squares and the X-Mas vote.
+house squares, the X-Mas vote and the movie itself: its title, a "Christmas"
+counter and everyone's rating.
 
 One static file, no build step: [index.html](index.html), plus three images:
 `free.png` (the gift on the free space), `stamp.png` (the tree stamp on marked
@@ -14,9 +15,11 @@ runs in solo mode.
 
 Setup is four short steps, done before the movie starts:
 
-1. **You**: name and colour.
+1. **You**: name and color, and a holiday name if you want one (see below).
+   Tapping Next with no name opens the holiday name maker.
 2. **Your game**: the game code, an Invite button (share sheet or copy link),
-   and who has joined. "Join a different game" switches codes.
+   who has joined, and **Tonight's movie** (optional). "Join a different game"
+   switches codes.
 3. **Pick tonight's game**: choose a pattern (see below). It is shared, so
    everyone in the game code plays the same one.
 4. **Your card**: tap a square to swap it, or deal a whole new card. **All
@@ -24,18 +27,32 @@ Setup is four short steps, done before the movie starts:
    card & start**.
 
 Once locked, the screen shows only what is needed during the movie: tonight's
-pattern and how many squares to go, other players' status, and the card,
-which fills the screen. The card's rows are sized to fit the screen, not the
+pattern and how many squares to go, other players' status, the card, which
+fills the screen, and the movie bar under it (see below). The card's rows are sized to fit the screen, not the
 words in them: a square with a lot of words gets smaller text (down to 10px)
 rather than making every row taller. Tapping marks a square with the tree stamp; tapping again
 unmarks it. The lock button (top right) opens a sheet with scores, the game
-code with **Switch game**, the X-Mas vote, the invite link and **Unlock card**,
-which goes back to setup without clearing marks.
+code with **Switch game**, tonight's movie, the invite link and **Unlock
+card**, which goes back to setup without clearing marks.
 
 The game code is remembered on each phone and kept in the address bar. Opening
 the page without a game link (a bookmark, the home-screen icon, a typed address)
 goes back to the last game played on that phone; an invite link switches to its
 game.
+
+## Holiday names
+
+**Make my holiday name** (step 1) asks five quick questions: your name, naughty
+or nice, favorite cookie, a crown (King, Queen, Prince, Princess, Duke,
+Duchess, Captain or Head Elf) and a holiday hometown. The answers make a name
+like "King Snow Sprinkle Sam of Candytown": naughty or nice picks the first
+word (Snow, Twinkle, … or Coal, Humbug, …), the cookie picks the second.
+**Shuffle** picks those two words again.
+
+The full name shows on the scoreboard, under "Who's here" and in BINGO toasts.
+Chips, smack talk and movie toasts use the short form, "King Sam". Changing
+the name in step 1 updates the holiday name with it; **Just my name** goes back
+to a plain name.
 
 ## Smack talk
 
@@ -50,6 +67,37 @@ Smack talk goes to everyone by default. To aim it at one player, tap their chip
 "Sam → Alex"; the target sees "→ you" with a gold ring, and their phone buzzes
 if it can. Only the built-in emotes and taunts can be sent, never free text.
 Each phone can send one every 1.5 seconds.
+
+## Movie night
+
+A bar under the card keeps score of the movie itself, shared by everyone in the
+game:
+
+- **🎄 "Christmas" counter**: tap it every time someone in the movie says
+  "Christmas". The whole room can tap: taps from different phones within 3
+  seconds count once, and the later phone shows "Sam got it" instead. Press and
+  hold to take back your own last count, or use **Undo my +1** in the movie
+  sheet.
+- **They said the title!**: tap it when a character says the movie's title. A
+  banner drops in on every phone with the title, who heard it first and how
+  many times tonight. A second tap within 15 seconds is ignored.
+- **Rate** opens the movie sheet: the title, both counts, and a rating each
+  player picks from ❤️ Love, 👍 Like, 👎 Dislike or X-Mas'd (a TV with a red X),
+  with the tally and everyone's pick. Tapping your pick again clears it. Ratings also show next
+  to each player under "Who's winning".
+
+**X-Mas'd is the X-Mas vote.** When a majority of the players in the game rate
+the movie X-Mas'd, every phone shows X-MAS'D and the movie is off the air.
+Dealing fresh cards from there clears the movie and goes back to step 2 to name
+the next one.
+
+The title is optional; the counter and ratings work without one. It can be set
+in step 2 or in the movie sheet, and everyone gets a "Sam picked tonight's
+movie" toast. A different title on a movie that already has counts or ratings
+starts a new movie at zero; **Same movie? Just fix the title** keeps them.
+**Start the next movie** (tap twice) clears the title, counts and ratings. A
+movie with no title change or count for 4 hours is over, so the next night
+starts fresh.
 
 ## Cards and decks
 
@@ -107,8 +155,11 @@ BINGO celebration straight away.
    merge by hand if the database is shared with another app. Until rules that
    include `games/{code}` are published, each phone keeps its own pattern
    instead of sharing one; until rules that include `games/{code}/talk` are
-   published, the Smack talk button stays hidden. Publish the rules before
-   the page, so new pages never meet old rules.
+   published, the Smack talk button stays hidden; until rules that include
+   `games/{code}/movie` are published, the movie bar stays hidden and the menu
+   shows a plain **X-Mas it** vote instead; until player docs may carry `f`,
+   other phones see only the short form of holiday names. Publish the rules before the page,
+   so new pages never meet old rules.
 
    ```bash
    firebase deploy --only firestore:rules --project <project-id>
@@ -129,9 +180,10 @@ Run locally with `python3 -m http.server 5173`.
 | Path | Contents |
 | --- | --- |
 | `games/{code}` | Tonight's pattern: `p` pattern id (`line`, `tree`, …), `by` uid and `n` name of whoever picked it, `t` server timestamp. No doc means Line. |
-| `games/{code}/players/{uid}` | `n` name, `c` color index, `m` marks as a 25-bit mask, `l` bingos in tonight's pattern (scoreboards recompute this from `m`), `b` first-bingo time, `v` X-Mas vote, `xa` last X-Mas trigger, `on` online flag, `t` server timestamp |
+| `games/{code}/players/{uid}` | `n` name (the short form of a holiday name), `f` full holiday name (only when there is one, up to 80 characters), `c` color index, `m` marks as a 25-bit mask, `l` bingos in tonight's pattern (scoreboards recompute this from `m`), `b` first-bingo time, `v` X-Mas vote, `xa` last X-Mas trigger, `on` online flag, `t` server timestamp |
 | `games/{code}/squares/{id}` | House squares: `t` text, `by` uid, `n` name, `ts` server timestamp. The newest 100 are read. |
 | `games/{code}/talk/{uid}` | Each player's latest smack talk: `e` emote or taunt id (the app's fixed list), `to` uid it's aimed at (`""` for everyone), `n` name, `c` color index, `t` server timestamp. The rules allow one write per second per player. A phone shows only what arrives while it's open, and nothing older than 45 seconds. |
+| `games/{code}/movie/now` | Tonight's movie: `mt` title, `mi` id (new for each movie), `by` uid and `t` server timestamp of the last title change, `xc` "Christmas" count with `xt` time and `xb` uid of the last count, `tc` title count with `tt` time and `tb` uid, `rt` ratings by uid (1 Love, 2 Like, 3 Dislike, 4 X-Mas'd). The rules let a count go up only by one, from a different player only 3 seconds after the last count (15 seconds for the title), let a player take back only their own last count, and let each player change only their own rating. |
 
 Firestore has no disconnect hook, so each client rewrites its player doc every
 2 minutes while the page is open. Phones sit locked between marks during a
@@ -155,6 +207,7 @@ with everyone in the game code regardless of R mode.
 ## Test before game night
 
 - [ ] Two phones on the same game code both show "Live" and each other's names
+- [ ] A holiday name made on one phone shows in full on the other phone's scoreboard, and as "King Sam" on its chip
 - [ ] Reopening the page without the invite link (bookmark or home-screen icon) lands in the same game
 - [ ] A phone locked for 10 minutes still counts as playing, not "(away)"
 - [ ] Picking a pattern on one phone switches the other phone, with a "<name> switched the game" toast
@@ -162,7 +215,11 @@ with everyone in the game code regardless of R mode.
 - [ ] After locking, tapping marks squares; after unlocking, tapping swaps them
 - [ ] Marking a square updates the other phone's mini card within a second or two
 - [ ] A square added on one phone appears under "from <name>" on the other
-- [ ] Two of two votes triggers X-MAS'D on both phones; one of two does not
+- [ ] Two of two X-Mas'd ratings trigger X-MAS'D on both phones; one of two does not
+- [ ] Naming the movie on one phone shows the title on the other phone's ticket, with a toast
+- [ ] Both phones tapping 🎄 within 3 seconds counts one "Christmas"; holding 🎄 takes back your own
+- [ ] "They said the title!" drops the banner on both phones; a second tap right after is ignored
+- [ ] A rating on one phone shows in the other's movie sheet and under "Who's winning"
 - [ ] A bingo on one phone shows a toast on the other
 - [ ] An emote sent on one phone floats up on the other with the sender's name
 - [ ] Tapping a player's chip and sending a taunt shows "→ you" with a gold ring on their phone
@@ -174,4 +231,5 @@ with everyone in the game code regardless of R mode.
 - "First to bingo" compares device clocks, so clock drift can pick the wrong winner in a close race.
 - Old game codes are never cleaned up; delete them from the console.
 - Anyone with an invite link can join and add squares.
-- Card rows on phones never get shorter than 66px, so with other players in the game the play screen needs about 640px of height. An iPhone SE in Safari with its toolbars showing has less, so the bottom row needs a little scroll; opened from the home-screen icon, the whole card fits.
+- Card rows on phones never get shorter than 62px (66px on 320px-wide phones), so with other players in the game and the movie bar showing, the play screen needs about 650px of height. An iPhone SE in Safari with its toolbars showing has less, so the bottom of the card and the movie bar need a little scroll; opened from the home-screen icon, both fit.
+- The movie counts trust the room: anyone in the game can count a "Christmas", retitle the movie or start the next one. Two different phones tapping 🎄 within 3 seconds count once, even if the movie really said it twice.

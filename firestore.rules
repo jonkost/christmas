@@ -5,8 +5,10 @@ rules_version = '2';
 // tonight's pattern, but the game doc can't be deleted. Each player can write
 // only their own player doc and their own smack talk doc; a house square can be
 // created or deleted only by the player who added it. Names are capped at 20
-// characters, squares at 50. Smack talk is a short id from the app's fixed
-// list (never free text), at most one per second per player.
+// characters (a full holiday name at 80), squares at 50. Smack talk is a short id from the app's fixed
+// list (never free text), at most one per second per player. Tonight's movie
+// is one shared doc: anyone can set the title or start the next movie, counts
+// only go up by one at a time, and each player can change only their own rating.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -30,9 +32,10 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && validCode(code)
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['n', 'c', 'm', 'l', 'b', 'v', 'xa', 'on', 't'])
+        && request.resource.data.keys().hasOnly(['n', 'c', 'm', 'l', 'b', 'v', 'xa', 'on', 't', 'f'])
         && request.resource.data.keys().hasAll(['n', 'c', 'm', 'l', 'b', 'v', 'xa', 'on', 't'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 20
+        && (!('f' in request.resource.data) || (request.resource.data.f is string && request.resource.data.f.size() <= 80))
         && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c <= 4
         && request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m < 33554432
         && request.resource.data.l is int && request.resource.data.l >= 0 && request.resource.data.l <= 12
@@ -69,6 +72,82 @@ service cloud.firestore {
         && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c <= 4
         && request.resource.data.t == request.time
         && (resource == null || request.time > resource.data.t + duration.value(1, 's'));
+    }
+
+    // Tonight's movie, one doc per game (games/{code}/movie/now):
+    //   mt = title, mi = movie id, by/t = who last set the title and when,
+    //   xc/xt/xb = the "Christmas" count and when/by whom it last went up,
+    //   tc/tt/tb = the same for "they said the title", rt = ratings by uid
+    //   (1 love, 2 like, 3 dislike, 4 X-Mas'd).
+    match /games/{code}/movie/{doc} {
+      allow read: if signedIn() && validCode(code);
+      allow create, update: if signedIn() && validCode(code) && doc == 'now' && movieShape()
+        && (newMovie() || (resource != null && request.resource.data.mi == resource.data.mi
+          && (retitle() || christmas() || unchristmas() || titleSaid() || rated())));
+    }
+
+    function movieShape() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['mt', 'mi', 'by', 't', 'xc', 'xt', 'xb', 'tc', 'tt', 'tb', 'rt'])
+        && d.keys().hasAll(['mt', 'mi', 'by', 't', 'xc', 'xt', 'xb', 'tc', 'tt', 'tb', 'rt'])
+        && d.mt is string && d.mt.size() <= 60
+        && d.mi is string && d.mi.matches('^[a-z0-9]{6,16}$')
+        && d.by is string && d.by.size() <= 128 && d.t is timestamp
+        && d.xc is int && d.xc >= 0 && d.xc <= 9999 && d.xt is timestamp
+        && d.xb is string && d.xb.size() <= 128
+        && d.tc is int && d.tc >= 0 && d.tc <= 999 && d.tt is timestamp
+        && d.tb is string && d.tb.size() <= 128
+        && d.rt is map && d.rt.size() <= 50;
+    }
+    function movieChanged() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // Anyone can start the next movie: a new id, with nothing counted or rated yet.
+    function newMovie() {
+      let d = request.resource.data;
+      return (resource == null || d.mi != resource.data.mi)
+        && d.by == request.auth.uid && d.t == request.time
+        && d.xc == 0 && d.xt < request.time && d.xb == ''
+        && d.tc == 0 && d.tt < request.time && d.tb == ''
+        && d.rt.size() == 0;
+    }
+    // A corrected title for the same movie.
+    function retitle() {
+      return movieChanged().hasOnly(['mt', 'by', 't'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.t == request.time;
+    }
+    // "Christmas" +1. Taps from different players within 3 seconds are the same
+    // mention, so only the first counts. One player can keep tapping (300 ms apart).
+    function christmas() {
+      let d = request.resource.data;
+      let o = resource.data;
+      return movieChanged().hasOnly(['xc', 'xt', 'xb'])
+        && d.xc == o.xc + 1 && d.xt == request.time && d.xb == request.auth.uid
+        && (request.time > o.xt + duration.value(3, 's')
+          || (o.xb == request.auth.uid && request.time > o.xt + duration.value(300, 'ms')));
+    }
+    // Take back your own last +1, once.
+    function unchristmas() {
+      let d = request.resource.data;
+      let o = resource.data;
+      return movieChanged().hasOnly(['xc', 'xb'])
+        && o.xb == request.auth.uid && d.xb == '' && d.xc == o.xc - 1;
+    }
+    // "They said the title!" +1, at most once every 15 seconds for the whole game.
+    function titleSaid() {
+      let d = request.resource.data;
+      let o = resource.data;
+      return movieChanged().hasOnly(['tc', 'tt', 'tb'])
+        && d.tc == o.tc + 1 && d.tt == request.time && d.tb == request.auth.uid
+        && request.time > o.tt + duration.value(15, 's');
+    }
+    // Each player sets or clears only their own rating.
+    function rated() {
+      let d = request.resource.data;
+      let o = resource.data;
+      return movieChanged().hasOnly(['rt'])
+        && d.rt.diff(o.rt).affectedKeys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in d.rt)
+          || (d.rt[request.auth.uid] is int && d.rt[request.auth.uid] >= 1 && d.rt[request.auth.uid] <= 4));
     }
   }
 }
