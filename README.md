@@ -19,15 +19,43 @@ Setup is four short steps, done before the movie starts:
    and who has joined. "Join a different game" switches codes.
 3. **Pick tonight's game**: choose a pattern (see below). It is shared, so
    everyone in the game code plays the same one.
-4. **Your card**: tap a square to swap it, or deal a whole new card. Then
-   **Lock my card & start**.
+4. **Your card**: tap a square to swap it, or deal a whole new card. **All
+   cards & decks** chooses which cards can be dealt (see below). Then **Lock my
+   card & start**.
 
 Once locked, the screen shows only what is needed during the movie: tonight's
 pattern and how many squares to go, other players' status, and the card,
 which fills the screen. Tapping marks a square with the tree stamp; tapping again
-unmarks it. The lock button (top right) opens a sheet with scores, the X-Mas
-vote, the invite link and **Unlock card**, which goes back to setup without
-clearing marks.
+unmarks it. The lock button (top right) opens a sheet with scores, the game
+code with **Switch game**, the X-Mas vote, the invite link and **Unlock card**,
+which goes back to setup without clearing marks.
+
+The game code is remembered on each phone and kept in the address bar. Opening
+the page without a game link (a bookmark, the home-screen icon, a typed address)
+goes back to the last game played on that phone; an invite link switches to its
+game.
+
+## Cards and decks
+
+**All cards & decks** (step 4) lists every deck. Switch a whole deck on or off,
+or open it and tap single cards to take them out of play. "Our picks" go on
+every card (switch it off to mix them in with the rest instead).
+
+| Deck | What's in it |
+| --- | --- |
+| Our picks | The family favorites, on every card |
+| Classic | The standard plot beats |
+| Funny | Things that don't add up |
+| Production value | Bad audio, AI music, fake snow and other budget giveaways |
+| Fresh | Newer trends |
+| House squares | Squares anyone in the game added, shared with everyone |
+| R mode | Only listed while R mode is on |
+
+**Create** makes your own deck (inside jokes, say) and adds cards to it. Your
+own decks stay on that phone. Squares players made up, from house squares or
+custom decks, have a small red corner on the card. Changes apply when you swap a
+square or deal a new card. If too few cards are switched on to fill a card, it
+tops up from the built-in decks.
 
 ## Game modes
 
@@ -87,14 +115,16 @@ Run locally with `python3 -m http.server 5173`.
 | `games/{code}/squares/{id}` | House squares: `t` text, `by` uid, `n` name, `ts` server timestamp. The newest 100 are read. |
 
 Firestore has no disconnect hook, so each client rewrites its player doc every
-2 minutes. A player shows as "(away)" when `on` is false (tab closed) or `t` is
-more than 5 minutes old, and drops off the scoreboard after 6 hours.
+2 minutes while the page is open. Phones sit locked between marks during a
+movie, so a player shows as "(away)" only when `on` is false (tab closed) or `t`
+is more than 30 minutes old. Away players don't count toward the X-Mas vote, and
+they drop off the scoreboard after 6 hours.
 
 A player doc is written only after the player has entered a name, so opening
 the page never adds a nameless "Player" to the scoreboard.
 
-Local state (card, marks, pattern, setup step, lock) is saved in
-`localStorage` under `hmb1`.
+Local state (card, marks, pattern, setup step, lock, game code, cards switched
+off, custom decks) is saved in `localStorage` under `hmb1`.
 
 ## R mode
 
@@ -106,6 +136,8 @@ with everyone in the game code regardless of R mode.
 ## Test before game night
 
 - [ ] Two phones on the same game code both show "Live" and each other's names
+- [ ] Reopening the page without the invite link (bookmark or home-screen icon) lands in the same game
+- [ ] A phone locked for 10 minutes still counts as playing, not "(away)"
 - [ ] Picking a pattern on one phone switches the other phone, with a "<name> switched the game" toast
 - [ ] Switching to a pattern your marks already complete shows the BINGO celebration
 - [ ] After locking, tapping marks squares; after unlocking, tapping swaps them

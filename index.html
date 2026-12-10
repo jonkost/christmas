@@ -43,8 +43,9 @@ body.idle .snow i{animation-play-state:paused}
 <div class="snow" aria-hidden="true"><i id="snowA"></i><i id="snowB"></i></div>
 
 <style>
-.top{position:relative;z-index:1;padding:34px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));overflow:hidden}
-.lights{position:absolute;left:0;right:0;top:0;height:40px;width:100%}
+.top{position:relative;z-index:1;padding:48px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));overflow:hidden}
+/* Tall enough for the bulbs' glow, so it isn't cut off flat underneath. */
+.lights{position:absolute;left:0;right:0;top:0;height:54px;width:100%}
 .lights .glow{animation:tw 2.8s ease-in-out infinite alternate}
 @keyframes tw{from{opacity:.05}to{opacity:.4}}
 body.idle .lights .glow{animation-play-state:paused}
@@ -153,10 +154,24 @@ details.more[open] summary::after{content:"−"}
 .house li em{font-style:normal;color:var(--soft);font-size:13px;white-space:nowrap}
 .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--gold)}
-.packs{display:flex;flex-wrap:wrap;gap:8px}
-.pack{min-height:44px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);padding:6px 14px;font-weight:700;font-size:15px}
-.pack[aria-pressed=true]{background:var(--ink);color:var(--tink);border-color:var(--ink)}
-.pack span{font-weight:400;opacity:.75}
+/* All cards & decks: each deck folds open to its cards; tap a card to take it out of play. */
+.deck{border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.14);margin-top:10px}
+.dk-h{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px}
+.dk-t{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:none;color:var(--ink);font-family:inherit;font-weight:700;font-size:16px;line-height:1.2;padding:10px 8px;cursor:pointer}
+.dk-t::before{content:"";flex:none;width:7px;height:7px;margin-left:4px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(-45deg);transition:transform .2s}
+.dk-t[aria-expanded=true]::before{transform:rotate(45deg)}
+.dk-t small{display:block;margin-top:2px;font-weight:600;font-size:13px;color:var(--soft)}
+.sw{flex:none;position:relative;width:50px;height:30px;border-radius:999px;border:0;padding:0;background:#3d5a51;cursor:pointer;transition:background-color .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
+.sw[aria-checked=true]{background:var(--green)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+.dk-b{padding:2px 12px 14px}
+.dk-b.off .chips{opacity:.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.cc{min-height:36px;border:1px solid var(--tile);background:var(--tile);color:var(--tink);border-radius:999px;padding:6px 12px;font-family:inherit;font-weight:700;font-size:14px;line-height:1.2;text-align:left;cursor:pointer}
+.cc[aria-pressed=false]{background:transparent;border-color:var(--line);color:var(--soft);text-decoration:line-through;font-weight:600}
+.dk-add{margin-top:12px}
+.dk-del{display:inline-block;margin:10px 0 -6px -6px}
 </style>
 <main class="setup" id="setup">
   <ol class="dots" id="dots" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
@@ -207,12 +222,17 @@ details.more[open] summary::after{content:"−"}
       </div>
     </div>
     <div class="cardacts"><button class="btn" id="newBtn" type="button">Deal a whole new card</button></div>
-    <details class="more"><summary>Square packs</summary><div class="more-in">
-      <p class="note">"Our picks" go on every card. The other packs fill the rest. Changes apply to your next new card.</p>
-      <div class="packs" id="packs" style="margin-top:12px"></div>
+    <details class="more" id="cardsBox"><summary>All cards &amp; decks</summary><div class="more-in">
+      <p class="note">Switch whole decks on or off, or tap a card to take it out of play. "Our picks" go on every card and the rest fill in at random. Changes show up when you swap a square or deal a new card.</p>
+      <div id="decks"></div>
+      <form class="row" id="deckForm" style="margin-top:14px">
+        <input type="text" id="deckIn" maxlength="24" placeholder="New deck, e.g. Inside jokes" autocomplete="off" aria-label="New deck name">
+        <button class="btn" type="submit">Create</button>
+      </form>
+      <p class="note" style="margin-top:8px">Decks you make stay on this phone. Squares you or others add get a red corner on the card.</p>
     </div></details>
     <details class="more"><summary>Add your own square</summary><div class="more-in">
-      <p class="note">Know a cliché that's missing? Add it. Everyone in the game gets it too.</p>
+      <p class="note">Know a cliché that's missing? Add it. Everyone in the game gets it too, with a red corner.</p>
       <form class="row" id="addForm" style="margin-top:12px">
         <input type="text" id="addIn" maxlength="50" placeholder="e.g. Ex shows up at the tree lighting" autocomplete="off" aria-label="New square">
         <button class="btn gold" type="submit">Add</button>
@@ -278,6 +298,8 @@ details.more[open] summary::after{content:"−"}
 .tile.mk.pop::after{animation:stamp .36s cubic-bezier(.3,1.4,.5,1)}
 @keyframes thump{35%{transform:scale(.92)}}
 @keyframes stamp{0%{transform:rotate(var(--r,0deg)) scale(1.9);opacity:0}50%{opacity:1}}
+.tile .cu{position:absolute;top:0;right:0;width:16px;height:16px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 100%);border-top-right-radius:inherit;pointer-events:none}
+.tile.mk .cu{background:#ffcc3d}
 .tile.flip{animation:flip .5s cubic-bezier(.2,.8,.3,1.2) both;animation-delay:var(--fd,0s)}
 @keyframes flip{0%{transform:perspective(500px) rotateY(90deg);opacity:.2}}
 .tile.free{background:#1f7a46;color:#fff;box-shadow:inset 0 -4px 0 #145c33;padding:0}
@@ -307,7 +329,8 @@ details.more[open] summary::after{content:"−"}
   .orn{width:36px;font-size:20px}
   .tile{aspect-ratio:auto;min-height:64px;padding:4px 2px;font-size:13px;line-height:1.12;letter-spacing:-.01em;overflow-wrap:anywhere;border-radius:9px}
   .modebar,.strip{margin-left:-4px;margin-right:-4px}
-  .modebar{padding:7px 10px 7px 7px;gap:10px;border-radius:16px}
+  .modebar{padding:7px 10px 7px 7px;gap:10px;border-radius:16px;margin-bottom:8px}
+  body.playing .top{padding-bottom:4px}
   .modebar .pb{width:42px;padding:4px}
   .mtxt b{font-size:20px}
   body.playing{min-height:100dvh;display:flex;flex-direction:column}
@@ -359,6 +382,9 @@ details.more[open] summary::after{content:"−"}
 .pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg2);border-radius:14px;padding:10px 12px}
 .pl.lead{box-shadow:0 0 0 2px var(--gold)}
 .pl.away{opacity:.6}
+.mcode{margin-top:6px;color:var(--soft);font-size:14px}
+.mcode b{color:var(--ink);font-weight:700;margin-left:2px}
+.linkbtn{border:0;background:none;color:var(--gold);font:inherit;font-weight:700;padding:10px 6px;margin:-10px 0 -10px 8px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .mini{display:grid;grid-template-columns:repeat(5,9px);gap:2px}
 .mini i{width:9px;height:9px;border-radius:2px;background:#2d5a4d}
 .mini i.on{background:var(--red)}
@@ -385,6 +411,7 @@ details.more[open] summary::after{content:"−"}
       <div class="grab" aria-hidden="true"></div>
       <div class="sh-head"><h2 id="menuT">Game night</h2><button class="x" id="menuX" type="button" aria-label="Close">×</button></div>
       <div class="status"><span class="pulse" id="pulse2"></span><span id="statusTxt2">Connecting…</span></div>
+      <div class="mcode">Game code <b id="menuCode">main</b><button class="linkbtn" id="switchBtn" type="button">Switch game</button></div>
     </div>
     <div class="sh-body">
       <h3>Who's winning</h3>
@@ -437,7 +464,7 @@ body.r h1 span{color:#ff4d5e}
 body.r .rtag{display:inline-block}
 body.r h1{font-size:clamp(19px,5.6vw,40px)}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.btn,.pack,.opt{-webkit-user-select:none;user-select:none}
+.btn,.cc,.dk-t,.opt{-webkit-user-select:none;user-select:none}
 </style>
 <div class="ov" id="bingo" role="dialog" aria-modal="true" aria-labelledby="bingoT">
   <div class="dlg" style="text-align:center">
@@ -475,12 +502,14 @@ const FIREBASE_CONFIG={
 const PACKS={
 r:{name:"R mode",items:["Shirtless wood chopping", "Spiked eggnog appears", "Someone is clearly hungover", "\"Nice buns\" bakery joke", "Innuendo about his log", "Hot tub scene", "Bearskin rug by the fire", "Lingering hand-warming", "Kiss with actual passion", "Flirty Mrs. Claus", "Tight elf costume", "\"I've been naughty\"", "Morning after in his flannel", "Wine mom energy", "Shots at the town bar", "Sexy Santa outfit", "Slow parka unzip", "Mistletoe used on purpose", "Bleeped or almost-curse", "Workout scene in a tank top", "\"Stuff my stocking\" joke", "Ex is a total jerk", "Sleeping-arrangements drama", "One bed at the inn"]},
 p:{name:"Our picks",items:["Big-city career woman goes home", "Small-town bakery or café", "Flannel-wearing hometown hunk", "Fake relationship turns real", "Snow starts during the kiss", "Ugly sweater moment", "Hot cocoa with marshmallows", "Gingerbread house contest", "Ice skating scene", "Tree lighting ceremony", "Dad jokes", "Horrible acting", "Cute animals"]},
-c:{name:"Classic",items:["Town festival is in danger","Family inn must be saved","Greedy developer wants the land","Old man might be Santa","Kid plays matchmaker","Widowed dad","Snooty city boyfriend","Dumped right before Christmas","Flour fight while baking","Sleigh or carriage ride","Almost-kiss gets interrupted","Third-act misunderstanding","Runs through town to confess","Secret prince or royal","Christmas wish comes true","Ornament with a backstory","\"True meaning of Christmas\"","Carolers appear","Town gazebo scene","Snowball fight","Cut down a tree together","Wise grandma gives advice","Holiday market stroll","Promotion vs. true love"]},
-f:{name:"Funny",items:["Fake snow is obviously fake","No breath in the \"cold\"","Coffee cup is clearly empty","Scarf worn indoors","Nobody seems to work","Laptop closed, job forgotten","Same extras in every scene","Dog steals the scene","Someone says \"Christmas magic\"","Holiday pun name (Holly, Noel, Nick)","Town has one of every shop","Obvious product placement","\"I don't do Christmas\"","Montage to a cover song","Flour on someone's nose","Mistletoe \"accident\"","Ominous ignored phone call","Shoveling with no snow on it","First kiss in final 2 minutes","Lumberjack has perfect hair","Food is never actually eaten","Way too many twinkle lights","Best friend only gives advice","Hair perfect after a storm","Everyone owns a giant house","Christmas is in 3 days. Somehow."]},
-n:{name:"Fresh",items:["Influencer or dating-app plot","Podcast or vlog subplot","Christmas time loop","Body or life swap","Working remote from small town","Baking competition show","Rival bakers fall in love","Holiday reality TV show","Matchmaking algorithm","Pickleball shows up","Hanukkah or Kwanzaa nod","Christmas tree farm","Ex shows up unexpectedly","Reluctant brand ambassador","Cozy whodunit mystery","High-school sweetheart returns","Holiday cruise or getaway","House flip or renovation","Video goes viral","Grandkid sets up grandparent","Charcuterie board","Fancy oat-milk latte order","Holiday wedding planner","Two single parents","Smart speaker gag"]}
+c:{name:"Classic",items:["Town festival is in danger","Family inn must be saved","Greedy developer wants the land","Old man might be Santa","Kid plays matchmaker","Widowed dad","Snooty city boyfriend","Dumped right before Christmas","Flour fight while baking","Sleigh or carriage ride","Almost-kiss gets interrupted","Big misunderstanding","Runs through town to confess","Secret prince or royal","Christmas wish comes true","Ornament with a backstory","\"True meaning of Christmas\"","Carolers appear","Town gazebo scene","Snowball fight","Cut down a tree together","Wise grandma gives advice","Holiday market stroll","Promotion vs. true love","Corporate guy wants the business","Shady business dealings","Meet-hate: enemies to lovers","Intense rivalry","Tiny problem, huge drama","Best friend looks nothing like her"]},
+f:{name:"Funny",items:["Scarf worn indoors","Nobody seems to work","Laptop closed, job forgotten","Dog steals the scene","Someone says \"Christmas magic\"","Holiday pun name (Holly, Noel, Nick)","Town has one of every shop","\"I don't do Christmas\"","Flour on someone's nose","Mistletoe \"accident\"","Ominous ignored phone call","First kiss in final 2 minutes","Lumberjack has perfect hair","Food is never actually eaten","Way too many twinkle lights","Best friend only gives advice","Hair perfect after a storm","Everyone owns a giant house","Christmas is in 3 days. Somehow.","Wakes up in full makeup","Way too much decor"]},
+v:{name:"Production value",items:["Bad audio","Horrible AI music","Fake snow is obviously fake","No breath in the \"cold\"","Coffee cup is clearly empty","Same extras in every scene","Obvious product placement","Shoveling with no snow on it","Montage to a cover song"]},
+n:{name:"Fresh",items:["Influencer or dating-app plot","Podcast or vlog subplot","Christmas time loop","Body or life swap","Working remote from small town","Baking competition show","Rival bakers fall in love","Vengeful baking","Holiday reality TV show","Matchmaking algorithm","Hanukkah or Kwanzaa nod","Christmas tree farm","Ex shows up unexpectedly","Reluctant brand ambassador","Cozy whodunit mystery","High-school sweetheart returns","Holiday cruise or getaway","House flip or renovation","Video goes viral","Grandkid sets up grandparent","Fancy oat-milk latte order","Holiday wedding planner","Two single parents","Smart speaker gag"]}
 };
 const COLORS=["#c8102e","#ffcc3d","#2fa35a","#3d8ff0","#b04fd6"];
-const AWAY_MS=5*60e3,GONE_MS=6*3600e3,BEAT_MS=2*60e3;
+// Phones sit locked between marks during a movie, so a player only counts as away after 30 quiet minutes.
+const AWAY_MS=30*60e3,GONE_MS=6*3600e3,BEAT_MS=2*60e3;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clean=s=>String(s||"").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,"").trim();
@@ -488,7 +517,7 @@ const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 // locked: the card is in play mode. step: which setup step to show when unlocked.
-let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false,mode:"line",locked:false,step:0};
+let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false,mode:"line",locked:false,step:0,code:"",off:[],decks:[]};
 let db=null,uid=null,meRef=null,gameRef=null,unsubs=[],peers=[],peerCustom=[],code="main",lastLines={},armed=false;
 let shared=false,gameSeen=false,gameBy="",sel="line",selTouched=false,lastWin=0,menuT=0;
 
@@ -539,22 +568,31 @@ const evalNow=()=>evalPat(mask(S.marks),pat());
 function load(){try{const d=JSON.parse(localStorage.getItem("hmb1")||"null");if(d&&d.card&&d.card.length===25)S=Object.assign(S,d)}catch(e){}}
 function store(){try{localStorage.setItem("hmb1",JSON.stringify(S))}catch(e){}}
 function save(){store();push()}
-function pool(excl){
-  const out=[];for(const k of ["c","f","n"])if(S.packs[k])out.push(...PACKS[k].items);
+// Cards that can be dealt: decks switched on, minus single cards switched off. When fewer than `need`
+// are on, top up from the built-in decks, using switched-off cards only as a last resort.
+function pool(excl,need=24){
+  const off=new Set(S.off),out=[];
+  for(const k of ["c","f","v","n"])if(S.packs[k]!==false)out.push(...PACKS[k].items);
   if(S.packs.p===false)out.push(...PACKS.p.items);
   if(S.rmode)out.push(...PACKS.r.items);
-  if(S.packs.h){out.push(...S.custom.map(c=>c.t),...peerCustom.map(c=>c.t))}
-  const set=new Set(excl||[]);let p=[...new Set(out)].filter(t=>!set.has(t));
-  if(p.length<24){const all=[...PACKS.p.items,...PACKS.c.items,...PACKS.f.items,...PACKS.n.items].filter(t=>!set.has(t)&&!p.includes(t));p=p.concat(all)}
+  for(const d of S.decks)if(d.on!==false)out.push(...d.items);
+  if(S.packs.h!==false)out.push(...S.custom.map(c=>c.t),...peerCustom.map(c=>c.t));
+  const set=new Set(excl||[]);let p=[...new Set(out)].filter(t=>!set.has(t)&&!off.has(t));
+  if(p.length<need){const all=[...PACKS.p.items,...PACKS.c.items,...PACKS.f.items,...PACKS.v.items,...PACKS.n.items].filter(t=>!set.has(t)&&!p.includes(t));p=p.concat(shuffle(all.filter(t=>!off.has(t))),shuffle(all.filter(t=>off.has(t)))).slice(0,need)}
   return p;
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function build(){const fav=S.packs.p===false?[]:shuffle(PACKS.p.items.slice()).slice(0,24);const need=24-fav.length;let fill=S.rmode?shuffle(PACKS.r.items.filter(t=>!fav.includes(t))).slice(0,need):[];fill=fill.concat(shuffle(pool(fav.concat(fill))).slice(0,need-fill.length));const p=shuffle(fav.concat(fill));p.splice(12,0,"FREE");return p}
+function build(){
+  const off=new Set(S.off),fav=S.packs.p===false?[]:shuffle(PACKS.p.items.filter(t=>!off.has(t))).slice(0,24),need=24-fav.length;
+  let fill=S.rmode?shuffle(PACKS.r.items.filter(t=>!fav.includes(t)&&!off.has(t))).slice(0,need):[];
+  fill=fill.concat(shuffle(pool(fav.concat(fill),need-fill.length)).slice(0,need-fill.length));
+  const p=shuffle(fav.concat(fill));p.splice(12,0,"FREE");return p;
+}
 function deal(){const p=build();S.card=p;S.marks=p.map((_,i)=>i===12);S.bingoAt=0;lastWin=0;save();render()}
 function mask(m){let v=0;m.forEach((x,i)=>{if(x)v|=1<<i});return v}
 function bits(v){let c=0;while(v){c+=v&1;v>>>=1}return c}
 // Where long words may break on a small tile, so "boyfriend" never ends up as "boyfrien / d".
-const SHY={};for(const w of "mis-un-der-stand-ing ar-range-ments re-la-tion-ship marsh-mal-lows un-ex-pect-edly gin-ger-bread in-ter-rupted com-pe-ti-tion match-mak-ing grand-par-ent char-cu-te-rie match-maker lum-ber-jack in-flu-encer pickle-ball am-bas-sa-dor sweet-heart reno-va-tion shirt-less lin-ger-ing mistle-toe de-vel-oper boy-friend christ-mas back-story pro-mo-tion ob-vi-ously for-got-ten place-ment shov-el-ing al-go-rithm re-luc-tant chop-ping hung-over innu-endo bear-skin stock-ing sleep-ing home-town light-ing cere-mony hor-ri-ble fes-ti-val car-riage or-na-ment car-ol-ers snow-ball to-gether ac-ci-dent ac-tu-ally every-one ha-nuk-kah who-dunit grand-kid ob-vi-ous omi-nous work-ing holi-day".split(" "))SHY[w.replace(/-/g,"")]=w;
+const SHY={};for(const w of "mis-un-der-stand-ing ar-range-ments re-la-tion-ship marsh-mal-lows un-ex-pect-edly gin-ger-bread in-ter-rupted com-pe-ti-tion match-mak-ing grand-par-ent char-cu-te-rie match-maker lum-ber-jack in-flu-encer pickle-ball am-bas-sa-dor sweet-heart reno-va-tion shirt-less lin-ger-ing mistle-toe de-vel-oper boy-friend christ-mas back-story pro-mo-tion ob-vi-ously for-got-ten place-ment shov-el-ing al-go-rithm re-luc-tant chop-ping hung-over innu-endo bear-skin stock-ing sleep-ing home-town light-ing cere-mony hor-ri-ble fes-ti-val car-riage or-na-ment car-ol-ers snow-ball to-gether ac-ci-dent ac-tu-ally every-one ha-nuk-kah who-dunit grand-kid ob-vi-ous omi-nous work-ing holi-day cor-po-rate busi-ness venge-ful prob-lem some-how some-one wid-owed mon-tage kwan-zaa".split(" "))SHY[w.replace(/-/g,"")]=w;
 const tileText=t=>esc(t).replace(/[A-Za-z]{7,}/g,w=>{const h=SHY[w.toLowerCase()];if(!h)return w;let o="",k=0;for(const c of h)o+=c==="-"?"&shy;":w[k++];return o});
 // Each stamp lands at its own slight angle, like a real dauber.
 const tilt=(t,i)=>{let h=7+i*31;for(let k=0;k<t.length;k++)h=(h*33+t.charCodeAt(k))%9973;return h%25-12};
@@ -566,20 +604,24 @@ function render(){
   renderGrid(P,ev);renderMode(P,ev);
   $("count").textContent=`${bits(mask(S.marks)&~FREE_B)} of 24 marked`;
   document.body.classList.toggle("r",!!S.rmode);
-  renderHouse();renderPacks();renderPlayers();
+  renderHouse();renderDecks();renderPlayers();
   if(!S.locked&&S.step===3)renderPick();
 }
+// Squares players made up (house squares, custom decks) get a red corner on the card.
+const BUILTIN=new Set(Object.values(PACKS).flatMap(p=>p.items));
+const CUSTOM_TAG='<span class="sr">Added square: </span><i class="cu" aria-hidden="true"></i>';
+const customCards=()=>new Set([...houseCards(),...S.decks.flatMap(d=>d.items)].filter(t=>!BUILTIN.has(t)));
 function renderGrid(P,ev){
-  const g=$("grid"),first=g.children.length!==25,lim=P.elig!==ALL_B;let w=0;
+  const g=$("grid"),first=g.children.length!==25,lim=P.elig!==ALL_B,made=customCards();let w=0;
   if(first)g.innerHTML=S.card.map((t,i)=>i===12?`<button class="tile free" type="button" aria-label="Free space" data-i="12">${GIFT}</button>`:`<button class="tile" type="button" data-i="${i}"></button>`).join("");
   g.className="grid"+(lim?" pat":"");
   g.setAttribute("aria-label",S.locked?"Your card. Tap a square when it happens.":"Your card. Tap a square to swap it for a new one.");
   [...g.children].forEach((b,i)=>{
-    const bit=1<<i;
-    if(i!==12&&b.dataset.t!==S.card[i]){
+    const bit=1<<i,t=S.card[i],cu=i!==12&&made.has(t)?"1":"";
+    if(i!==12&&(b.dataset.t!==t||(b.dataset.cu||"")!==cu)){
       // A new square flips in; a whole new card flips in as a wave.
-      if(!first){b.dataset.fx="flip";b.style.setProperty("--fd",((i%5+(i/5|0))*.04)+"s");setTimeout(()=>{if(b.dataset.fx==="flip"){delete b.dataset.fx;b.classList.remove("flip")}},1000)}
-      b.dataset.t=S.card[i];b.innerHTML=tileText(S.card[i]);b.style.setProperty("--r",tilt(S.card[i],i)+"deg");
+      if(!first&&b.dataset.t!==t){b.dataset.fx="flip";b.style.setProperty("--fd",((i%5+(i/5|0))*.04)+"s");setTimeout(()=>{if(b.dataset.fx==="flip"){delete b.dataset.fx;b.classList.remove("flip")}},1000)}
+      b.dataset.t=t;b.dataset.cu=cu;b.innerHTML=(cu?CUSTOM_TAG:"")+tileText(t);b.style.setProperty("--r",tilt(t,i)+"deg");
     }
     let c="tile"+(i===12?" free":S.marks[i]?" mk":"");
     if(lim&&(P.elig&bit))c+=" in c-"+(P.paint[i]||"y");
@@ -666,7 +708,7 @@ function unlock(){closeMenu();S.locked=false;save();show(3)}
 /* ---- Playing ---- */
 $("grid").addEventListener("click",e=>{
   const b=e.target.closest(".tile");if(!b)return;const i=+b.dataset.i;if(i===12)return;
-  if(!S.locked){const p=pool(S.card);S.card[i]=p[Math.floor(Math.random()*p.length)];S.marks[i]=false;settle(false);buzz(8);return}
+  if(!S.locked){const p=pool(S.card,1);S.card[i]=p[Math.floor(Math.random()*p.length)];S.marks[i]=false;settle(false);buzz(8);return}
   S.marks[i]=!S.marks[i];
   if(S.marks[i]){b.dataset.fx="pop";setTimeout(()=>{if(b.dataset.fx==="pop"){delete b.dataset.fx;b.classList.remove("pop")}},450);jingle(i%5);buzz(12)}
   settle(true);
@@ -751,12 +793,60 @@ function renderHouse(){
   $("house").innerHTML=mine.concat(theirs).join("")||`<li style="background:none;padding:0;color:var(--soft)">No house squares yet.</li>`;
 }
 $("house").addEventListener("click",e=>{const b=e.target.closest(".x");if(!b)return;const c=S.custom.find(c=>c.id===b.dataset.id);if(c)unshareSquare(c);S.custom=S.custom.filter(c=>c.id!==b.dataset.id);save();render()});
-function renderPacks(){
-  const hc=new Set([...S.custom.map(c=>c.t),...peerCustom.map(c=>c.t)]).size;
-  const list=[["p",PACKS.p.name,PACKS.p.items.length],["c",PACKS.c.name,PACKS.c.items.length],["f",PACKS.f.name,PACKS.f.items.length],["n",PACKS.n.name,PACKS.n.items.length],["h","House",hc]];
-  $("packs").innerHTML=list.map(([k,n,c])=>`<button class="pack" type="button" aria-pressed="${k==="p"?S.packs.p!==false:k==="r"?!!S.rmode:!!S.packs[k]}" data-k="${k}">${n} <span>${c}</span></button>`).join("");
+/* ---- All cards & decks ---- */
+// Built-in decks, house squares (shared with the game), then decks made on this phone.
+const houseCards=()=>[...new Set([...S.custom.map(c=>c.t),...peerCustom.map(c=>c.t)])];
+function deckList(){
+  const L=[{k:"p",name:PACKS.p.name,items:PACKS.p.items,on:S.packs.p!==false,sub:S.packs.p===false?"Mixed in with the rest":"On every card",always:true}];
+  for(const k of ["c","f","v","n"])L.push({k,name:PACKS[k].name,items:PACKS[k].items,on:S.packs[k]!==false});
+  if(S.rmode)L.push({k:"r",name:PACKS.r.name,items:PACKS.r.items,on:true});
+  L.push({k:"h",name:"House squares",items:houseCards(),on:S.packs.h!==false,sub:"Added by people in this game"});
+  for(const d of S.decks)L.push({k:"d:"+d.id,name:d.name,items:d.items,on:d.on!==false,mine:true});
+  return L;
 }
-$("packs").addEventListener("click",e=>{const b=e.target.closest(".pack");if(!b)return;const k=b.dataset.k;if(k==="r"){toggleR();return}S.packs[k]=k==="p"?S.packs.p===false:!S.packs[k];if(!Object.values(S.packs).some(Boolean))S.packs.c=true;save();render()});
+const openDecks=new Set();let deckHTML="",delArm="";
+// Only drawn while "All cards & decks" is open, and never while someone is typing in it.
+function renderDecks(force){
+  const box=$("decks");if(!$("cardsBox").open)return;
+  if(!force&&box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
+  const off=new Set(S.off);
+  const h=deckList().map(d=>{
+    const n=d.items.filter(t=>!off.has(t)).length,open=openDecks.has(d.k);
+    const chips=d.items.map(t=>`<button class="cc" type="button" aria-pressed="${!off.has(t)}" data-t="${esc(t)}">${esc(t)}</button>`).join("")||`<p class="note">No cards yet.</p>`;
+    const own=d.mine?`<form class="row dk-add"><input type="text" maxlength="50" placeholder="Add a card" autocomplete="off" aria-label="New card for ${esc(d.name)}"><button class="btn" type="submit">Add</button></form><button class="linkbtn dk-del" type="button">${delArm===d.k?"Tap again to delete this deck":"Delete deck"}</button>`:"";
+    return `<div class="deck" data-k="${esc(d.k)}"><div class="dk-h"><button class="dk-t" type="button" aria-expanded="${open}"><span>${esc(d.name)}<small>${d.sub?esc(d.sub)+" · ":""}${n} of ${d.items.length} on</small></span></button><button class="sw" type="button" role="switch" aria-checked="${d.on}" aria-label="${d.always?"Put Our picks on every card":esc(d.name)}"></button></div><div class="dk-b${d.on||d.always?"":" off"}"${open?"":" hidden"}><div class="chips">${chips}</div>${own}</div></div>`;
+  }).join("");
+  if(h!==deckHTML){deckHTML=h;box.innerHTML=h}
+}
+const myDeck=k=>S.decks.find(d=>"d:"+d.id===k);
+$("decks").addEventListener("click",e=>{
+  const dk=e.target.closest(".deck");if(!dk)return;const k=dk.dataset.k;
+  if(e.target.closest(".dk-t")){openDecks.has(k)?openDecks.delete(k):openDecks.add(k);renderDecks();return}
+  if(e.target.closest(".sw")){
+    if(k==="r"){toggleR();return}
+    const d=myDeck(k);if(d)d.on=d.on===false;else S.packs[k]=S.packs[k]===false;
+    save();renderDecks();buzz(8);return}
+  const c=e.target.closest(".cc");
+  if(c){const t=c.dataset.t,i=S.off.indexOf(t);if(i<0)S.off.push(t);else S.off.splice(i,1);save();renderDecks();buzz(8);return}
+  if(e.target.closest(".dk-del")){
+    if(delArm!==k){delArm=k;renderDecks();setTimeout(()=>{if(delArm===k){delArm="";renderDecks()}},3000);return}
+    delArm="";S.decks=S.decks.filter(d=>"d:"+d.id!==k);openDecks.delete(k);save();renderDecks();toast("Deck deleted.")}
+});
+$("decks").addEventListener("submit",e=>{
+  e.preventDefault();const f=e.target.closest(".dk-add");if(!f)return;
+  const k=f.closest(".deck").dataset.k,d=myDeck(k),t=clean(f.querySelector("input").value).slice(0,50);
+  if(!d||!t)return;
+  if(d.items.includes(t)){toast("That card is already in this deck.");return}
+  d.items.push(t);save();renderDecks(true);buzz(8);
+  const again=document.querySelector(`.deck[data-k="${k}"] .dk-add input`);if(again)again.focus();
+});
+$("deckForm").addEventListener("submit",e=>{
+  e.preventDefault();const name=clean($("deckIn").value).slice(0,24);if(!name)return;
+  const d={id:Date.now().toString(36),name,on:true,items:[]};S.decks.push(d);openDecks.add("d:"+d.id);
+  $("deckIn").value="";save();renderDecks(true);
+  const inp=document.querySelector(`.deck[data-k="d:${d.id}"] .dk-add input`);if(inp)inp.focus();
+});
+$("cardsBox").addEventListener("toggle",()=>renderDecks(true));
 
 /* ---- Players ---- */
 function players(){
@@ -851,11 +941,17 @@ function onSquares(snap){
   render();
 }
 function setStatus(live,txt){for(const k of ["","2"]){$("pulse"+k).className="pulse"+(live?" live":"");$("statusTxt"+k).textContent=txt}}
+const okCode=c=>/^[a-z0-9][a-z0-9_.-]{0,23}$/.test(c||"");
+// Remember the game and keep it in the address bar, so a reload, bookmark or home-screen icon stays in it.
+function keepCode(){
+  S.code=code;store();$("codeShow").textContent=code;$("menuCode").textContent=code;
+  if(location.hash.slice(1).toLowerCase()!==code)try{history.replaceState(null,"","#"+code)}catch(e){}
+}
 function enter(c){
-  const next=/^[a-z0-9][a-z0-9_.-]{0,23}$/.test(c)?c:"main";
+  const next=okCode(c)?c:"main";
   if(next===code&&meRef)return;
   if(meRef)leave();
-  code=next;$("codeShow").textContent=code;
+  code=next;keepCode();
   if(!db||!uid)return;
   unsubs.forEach(u=>u());unsubs=[];
   lastLines={};peers=[];peerCustom=[];shared=false;gameSeen=false;gameBy="";
@@ -868,9 +964,15 @@ function enter(c){
   unsubs.push(g.onSnapshot(onGame,()=>{shared=false;gameSeen=true;render()}));
   push();render();
 }
-$("codeBtn").onclick=()=>{const c=clean($("codeIn").value).toLowerCase().replace(/\s+/g,"-");if(!c)return;try{location.hash=c}catch(e){}enter(c);$("codeIn").value="";toast("Joined "+code)};
+$("codeBtn").onclick=()=>{
+  const c=clean($("codeIn").value).toLowerCase().replace(/\s+/g,"-").replace(/[^a-z0-9_.-]/g,"").replace(/^[^a-z0-9]+/,"").slice(0,24);
+  if(!c){toast("Use letters and numbers for the game code.");return}
+  enter(c);$("codeIn").value="";toast("Joined "+code);
+};
 $("codeIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("codeBtn").click()});
-addEventListener("hashchange",()=>enter(location.hash.slice(1).toLowerCase()));
+// Opening an invite link switches games; clearing the code from the address bar keeps you where you are.
+addEventListener("hashchange",()=>{const h=location.hash.slice(1).toLowerCase();if(okCode(h))enter(h);else keepCode()});
+$("switchBtn").onclick=()=>{closeMenu();S.locked=false;save();show(2);const d=$("st2").querySelector("details.more");if(d)d.open=true};
 
 /* ---- Decorations: lights, snow, R mode ---- */
 function lightsDraw(){
@@ -920,7 +1022,8 @@ load();
 if(!PAT[S.mode])S.mode="line";
 if(!S.card.length){const p=build();S.card=p;S.marks=p.map((_,i)=>i===12)}
 lastWin=evalNow().wins;
-const startCode=location.hash.slice(1).toLowerCase();code=/^[a-z0-9][a-z0-9_.-]{0,23}$/.test(startCode)?startCode:"main";$("codeShow").textContent=code;
+// A game link (#code) wins. Without one, go back to the last game played on this phone, not "main".
+const startCode=location.hash.slice(1).toLowerCase();code=okCode(startCode)?startCode:okCode(S.code)?S.code:"main";keepCode();
 show();
 setStatus(false,"Connecting…");
 (async()=>{
