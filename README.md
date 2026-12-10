@@ -186,8 +186,10 @@ BINGO celebration straight away.
    ```
 
 4. GitHub Pages serves `index.html` from `main` at
-   <https://jonkost.com/holiday_bingo/>; pushing updates it. Firebase Hosting
-   serves the same file at <https://holiday-movie-bingo-e8e9.web.app>:
+   <https://jonkost.com/christmas/>; pushing updates it. The old address,
+   jonkost.com/holiday_bingo, forwards there and keeps the game code (that page
+   lives in the jonkost.github.io repo). Firebase Hosting serves the same file
+   at <https://holiday-movie-bingo-e8e9.web.app>:
 
    ```bash
    firebase deploy --only hosting --project <project-id>
