@@ -666,14 +666,14 @@ body.playing.mvon .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
     <div class="sh-top">
       <div class="grab" aria-hidden="true"></div>
       <div class="sh-head"><h2 id="ngT">Start a new game</h2><button class="x" type="button" aria-label="Close">×</button></div>
-      <p class="note" style="margin:0 0 4px">You get a fresh card, and everyone in the game is asked to grab one too.</p>
+      <p class="note" style="margin:0 0 4px">You get a fresh card, and everyone in the game is asked to grab one too. Names stay.</p>
     </div>
     <div class="sh-body">
       <div class="ng-opts" id="ngOpts" role="group" aria-label="Game code">
-        <button type="button" data-k="same" aria-pressed="true"><span aria-hidden="true">🏠</span><span><b>Keep the code <em id="ngCur">main</em></b><small>Everyone stays together in this game.</small></span></button>
-        <button type="button" data-k="new" aria-pressed="false"><span aria-hidden="true">✨</span><span><b>Use a new code</b><small>A clean scoreboard. Everyone here is asked to move over.</small></span></button>
+        <button type="button" data-k="new" aria-pressed="true"><span aria-hidden="true">✨</span><span><b>Use a new code</b><small>A clean scoreboard for the next movie. Everyone here is asked to move over.</small></span></button>
+        <button type="button" data-k="same" aria-pressed="false"><span aria-hidden="true">🏠</span><span><b>Keep the code <em id="ngCur">main</em></b><small>Everyone stays together in this game.</small></span></button>
       </div>
-      <div class="ng-new" id="ngNew" hidden>
+      <div class="ng-new" id="ngNew">
         <label for="ngCode">New game code</label>
         <div class="row"><input type="text" id="ngCode" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"><button class="btn" id="ngShuf" type="button" aria-label="Suggest another code">🎲</button></div>
       </div>
@@ -1608,7 +1608,8 @@ const CODE_WORDS=["jingle","tinsel","cocoa","sleigh","frosty","gumdrop","eggnog"
 function codeIdea(){let c;do c=CODE_WORDS[Math.random()*CODE_WORDS.length|0]+"-"+(100+(Math.random()*900|0));while(c===code);return c}
 const seenR=()=>(S.rd||{})[code]||"";
 function markR(ri){if(ri&&seenR()!==ri){S.rd=Object.assign({},S.rd,{[code]:ri});store()}}
-let ngPick="same",askR=null;
+// A new code is the default, so each movie gets its own game.
+let ngPick="new",askR=null;
 function onRound(doc){R=doc.exists?doc.data({serverTimestamps:"estimate"}):null;checkRound();renderPlayers()}
 function checkRound(){
   const r=R;if(!r||typeof r.ri!=="string"||!r.ri||r.ri===seenR())return;
@@ -1638,7 +1639,7 @@ function ngRender(){
   for(const b of $("ngOpts").children)b.setAttribute("aria-pressed",b.dataset.k===ngPick);
   $("ngCur").textContent=code;$("ngNew").hidden=ngPick!=="new";
 }
-$("newGameBtn").onclick=()=>{ngPick="same";$("ngCode").value=codeIdea();ngRender();ngSheet.open()};
+$("newGameBtn").onclick=()=>{ngPick="new";$("ngCode").value=codeIdea();ngRender();ngSheet.open()};
 $("ngOpts").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ngPick=b.dataset.k;ngRender();buzz(8)});
 $("ngShuf").onclick=()=>{$("ngCode").value=codeIdea();buzz(8)};
 $("ngCode").addEventListener("keydown",e=>{if(e.key==="Enter")startNewGame()});

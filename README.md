@@ -44,12 +44,13 @@ game.
 ## Starting a new game
 
 **Start a new game** in the lock menu deals you a fresh card (marks cleared) and
-goes back to step 2 for the next movie. Pick one:
+goes back to step 2 for the next movie. Everyone keeps their name. Pick one:
 
+- **Use a new code** (the default, so each movie gets its own game): the app
+  suggests one like `tinsel-168` (🎲 for another, or type your own) and moves
+  you there, to an empty scoreboard.
 - **Keep the code**: everyone stays in the same game. Tonight's movie and
   pattern carry over; change them in steps 2 and 3.
-- **Use a new code**: the app suggests one like `tinsel-168` (🎲 for another, or
-  type your own) and moves you there, to an empty scoreboard.
 
 Everyone else in the game gets a "New game!" pop-up: **Get my fresh card** (or
 **Join** the new code) or **Keep my card**. A phone that was closed gets the
