@@ -3,8 +3,10 @@ rules_version = '2';
 // Holiday Movie Bingo
 // Signed-in (anonymous) users can read a game. Anyone in a game can change
 // tonight's pattern, but the game doc can't be deleted. Each player can write
-// only their own player doc; a house square can be created or deleted only by
-// the player who added it. Names are capped at 20 characters, squares at 50.
+// only their own player doc and their own smack talk doc; a house square can be
+// created or deleted only by the player who added it. Names are capped at 20
+// characters, squares at 50. Smack talk is a short id from the app's fixed
+// list (never free text), at most one per second per player.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -52,6 +54,21 @@ service cloud.firestore {
         && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 50
         && request.resource.data.n is string && request.resource.data.n.size() <= 20
         && request.resource.data.ts == request.time;
+    }
+
+    // Each player's latest emote or taunt: e = its id, to = the uid it's aimed at ("" for everyone).
+    match /games/{code}/talk/{uid} {
+      allow read: if signedIn() && validCode(code);
+      allow create, update: if signedIn() && validCode(code)
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['e', 'to', 'n', 'c', 't'])
+        && request.resource.data.keys().hasAll(['e', 'to', 'n', 'c', 't'])
+        && request.resource.data.e is string && request.resource.data.e.matches('^[a-z]{1,8}$')
+        && request.resource.data.to is string && request.resource.data.to.size() <= 128
+        && request.resource.data.n is string && request.resource.data.n.size() <= 20
+        && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c <= 4
+        && request.resource.data.t == request.time
+        && (resource == null || request.time > resource.data.t + duration.value(1, 's'));
     }
   }
 }

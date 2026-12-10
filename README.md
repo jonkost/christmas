@@ -35,6 +35,20 @@ the page without a game link (a bookmark, the home-screen icon, a typed address)
 goes back to the last game played on that phone; an invite link switches to its
 game.
 
+## Smack talk
+
+Once someone else is in the game, a red **Smack talk** button sits in front of
+the other players' chips above the card. It opens a tray of emotes (😂 🙄 😱 😭
+🥰 🤦 👀 🔥 😴 🎄) and taunts ("Nice try, elf.", "That doesn't count!", …).
+Tapping one sends it. It pops up on every phone in the game with the sender's
+name: taunts drop in as speech bubbles at the top, emotes float up the screen.
+
+Smack talk goes to everyone by default. To aim it at one player, tap their chip
+(or pick them under **To** in the tray). Everyone still sees it, as
+"Sam → Alex"; the target sees "→ you" with a gold ring, and their phone buzzes
+if it can. Only the built-in emotes and taunts can be sent, never free text.
+Each phone can send one every 1.5 seconds.
+
 ## Cards and decks
 
 **All cards & decks** (step 4) lists every deck. Switch a whole deck on or off,
@@ -90,7 +104,9 @@ BINGO celebration straight away.
 3. Publish the rules. This replaces the project's existing Firestore rules, so
    merge by hand if the database is shared with another app. Until rules that
    include `games/{code}` are published, each phone keeps its own pattern
-   instead of sharing one.
+   instead of sharing one; until rules that include `games/{code}/talk` are
+   published, the Smack talk button stays hidden. Publish the rules before
+   the page, so new pages never meet old rules.
 
    ```bash
    firebase deploy --only firestore:rules --project <project-id>
@@ -113,6 +129,7 @@ Run locally with `python3 -m http.server 5173`.
 | `games/{code}` | Tonight's pattern: `p` pattern id (`line`, `tree`, …), `by` uid and `n` name of whoever picked it, `t` server timestamp. No doc means Line. |
 | `games/{code}/players/{uid}` | `n` name, `c` color index, `m` marks as a 25-bit mask, `l` bingos in tonight's pattern (scoreboards recompute this from `m`), `b` first-bingo time, `v` X-Mas vote, `xa` last X-Mas trigger, `on` online flag, `t` server timestamp |
 | `games/{code}/squares/{id}` | House squares: `t` text, `by` uid, `n` name, `ts` server timestamp. The newest 100 are read. |
+| `games/{code}/talk/{uid}` | Each player's latest smack talk: `e` emote or taunt id (the app's fixed list), `to` uid it's aimed at (`""` for everyone), `n` name, `c` color index, `t` server timestamp. The rules allow one write per second per player. A phone shows only what arrives while it's open, and nothing older than 45 seconds. |
 
 Firestore has no disconnect hook, so each client rewrites its player doc every
 2 minutes while the page is open. Phones sit locked between marks during a
@@ -145,6 +162,8 @@ with everyone in the game code regardless of R mode.
 - [ ] A square added on one phone appears under "from <name>" on the other
 - [ ] Two of two votes triggers X-MAS'D on both phones; one of two does not
 - [ ] A bingo on one phone shows a toast on the other
+- [ ] An emote sent on one phone floats up on the other with the sender's name
+- [ ] Tapping a player's chip and sending a taunt shows "→ you" with a gold ring on their phone
 - [ ] Closing one phone's tab marks that player "(away)"
 
 ## Known limits

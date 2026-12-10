@@ -260,9 +260,14 @@ details.more[open] summary::after{content:"−"}
 .togo.near{color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);animation:near 1.2s ease-in-out infinite}
 .togo.won{background:var(--gold);color:#3a2a00}
 @keyframes near{50%{background:rgba(255,204,61,.2)}}
-.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding:2px}
+/* Other players, with the smack talk button pinned in front. Tapping a player aims smack talk at them. */
+.srow{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.strip{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
 .strip::-webkit-scrollbar{display:none}
-.chip{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 10px;font-size:15px;min-height:38px}
+.talkbtn{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;margin:2px 0;padding:4px 14px 4px 10px;border-radius:999px;border:1px solid var(--red2);background:var(--red);color:#fff;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.talkbtn span{font-size:19px;line-height:1}
+.talkbtn:hover{background:#dd1636}
+.chip{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 10px;font-size:15px;min-height:38px;color:var(--ink)}
 .chip b{color:var(--soft)}
 .chip.b b,.chip.near b{color:var(--gold)}
 .chip.b{border-color:var(--gold)}
@@ -328,7 +333,7 @@ details.more[open] summary::after{content:"−"}
   .letters{margin-bottom:6px}
   .orn{width:36px;font-size:20px}
   .tile{aspect-ratio:auto;min-height:64px;padding:4px 2px;font-size:13px;line-height:1.12;letter-spacing:-.01em;overflow-wrap:anywhere;border-radius:9px}
-  .modebar,.strip{margin-left:-4px;margin-right:-4px}
+  .modebar,.srow{margin-left:-4px;margin-right:-4px}
   .modebar{padding:7px 10px 7px 7px;gap:10px;border-radius:16px;margin-bottom:8px}
   body.playing .top{padding-bottom:4px}
   .modebar .pb{width:42px;padding:4px}
@@ -347,7 +352,10 @@ details.more[open] summary::after{content:"−"}
     <span class="mtxt"><small>Tonight's game</small><b id="modeName">Line</b></span>
     <span class="togo" id="toGo" role="status"></span>
   </div>
-  <div class="strip" id="strip" aria-label="Other players" hidden></div>
+  <div class="srow" id="srow" hidden>
+    <button class="talkbtn" id="talkBtn" type="button" aria-haspopup="dialog" hidden><span aria-hidden="true">😜</span>Smack talk</button>
+    <div class="strip" id="strip" role="group" aria-label="Other players"></div>
+  </div>
   <div id="slotPlay"></div>
   <p class="pfoot"><b id="count">0 of 24 marked</b> · Tap a marked square to undo</p>
 </main>
@@ -406,8 +414,8 @@ details.more[open] summary::after{content:"−"}
 </style>
 <div class="sheet-ov" id="menu">
   <div class="sheet-bg" id="menuBg"></div>
-  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="menuT">
-    <div class="sh-top" id="sheetTop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuT">
+    <div class="sh-top">
       <div class="grab" aria-hidden="true"></div>
       <div class="sh-head"><h2 id="menuT">Game night</h2><button class="x" id="menuX" type="button" aria-label="Close">×</button></div>
       <div class="status"><span class="pulse" id="pulse2"></span><span id="statusTxt2">Connecting…</span></div>
@@ -430,6 +438,55 @@ details.more[open] summary::after{content:"−"}
     </div>
   </div>
 </div>
+
+<style>
+/* ---- Smack talk: a sheet of emotes and taunts; whatever is sent pops up on every phone ---- */
+.tk-to{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 14px}
+.tk-to small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin-right:2px}
+.tk-to button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:15px;font-weight:700}
+.tk-to button[aria-pressed=true]{background:var(--gold);border-color:#d9a91f;color:#3a2a00}
+.tk-to .away{opacity:.6}
+.tk-to .dot{width:12px;height:12px}
+.tk-emos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tk-emos button{height:60px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);font-size:32px;line-height:1;padding:0}
+.tk-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.tk-lines button{min-height:54px;border:0;border-radius:14px;background:var(--tile);color:var(--tink);font:600 16px/1.15 Fredoka,sans-serif;padding:8px 12px;text-align:left;box-shadow:inset 0 -3px 0 #e6dfd0}
+.tk-emos button:active,.tk-lines button:active{transform:scale(.94)}
+/* What arrives: taunts drop in as speech bubbles at the top, emotes float up from the bottom. */
+.tk-fx{position:fixed;inset:0;z-index:24;pointer-events:none;overflow:hidden}
+.tk-lane{position:absolute;top:calc(env(safe-area-inset-top) + 56px);left:12px;right:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.tk-l{max-width:min(100%,420px);background:var(--tile);color:var(--tink);border-radius:18px;padding:7px 16px 9px;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.5);animation:tkl 3.9s cubic-bezier(.2,1.2,.4,1) forwards}
+.tk-l.me{box-shadow:0 0 0 3px var(--gold),0 10px 28px rgba(0,0,0,.5)}
+.tk-l b{display:block;font:600 21px/1.2 Fredoka,sans-serif}
+.tk-l span,.tk-e span{display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px/1.2 "Atkinson Hyperlegible",sans-serif;white-space:nowrap}
+.tk-l span{color:#53635d;margin-bottom:2px}
+.tk-l em{font-style:normal;color:var(--red)}
+.tk-l .dot,.tk-e .dot{width:11px;height:11px}
+@keyframes tkl{0%{transform:translateY(-14px) scale(.6);opacity:0}9%{transform:scale(1.05);opacity:1}14%{transform:none}88%{transform:none;opacity:1}100%{transform:translateY(-10px);opacity:0}}
+.tk-e{position:absolute;bottom:16%;display:grid;justify-items:center;gap:4px;animation:tke 2.9s cubic-bezier(.3,.6,.4,1) forwards}
+.tk-e b{font-size:56px;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));animation:tks .9s ease-in-out infinite alternate}
+.tk-e span{color:#fff;background:rgba(6,29,22,.85);border-radius:999px;padding:4px 10px 4px 7px}
+.tk-e em{font-style:normal;color:var(--gold)}
+@keyframes tke{0%{transform:translateY(50px) scale(.3);opacity:0}12%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateY(-44vh) scale(.85);opacity:0}}
+@keyframes tks{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+</style>
+<div class="sheet-ov" id="talk">
+  <div class="sheet-bg"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="talkT">
+    <div class="sh-top">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="sh-head"><h2 id="talkT">Smack talk</h2><button class="x" type="button" aria-label="Close">×</button></div>
+      <p class="note" style="margin:0 0 4px">Pops up on everyone's phone.</p>
+    </div>
+    <div class="sh-body">
+      <div class="tk-to" id="talkTo" role="group" aria-label="Send to"></div>
+      <div class="tk-emos" id="talkEmo"></div>
+      <div class="tk-lines" id="talkLines"></div>
+    </div>
+  </div>
+</div>
+<div class="tk-fx" id="talkFx" aria-hidden="true"><div class="tk-lane" id="talkLane"></div></div>
+<div class="sr" id="talkSay" aria-live="polite"></div>
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(3,15,11,.78);display:none;place-items:center;padding:16px;z-index:20}
@@ -464,7 +521,7 @@ body.r h1 span{color:#ff4d5e}
 body.r .rtag{display:inline-block}
 body.r h1{font-size:clamp(19px,5.6vw,40px)}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.btn,.cc,.dk-t,.opt{-webkit-user-select:none;user-select:none}
+.btn,.cc,.dk-t,.opt,.chip,.talkbtn,.tk-to button,.tk-emos button,.tk-lines button{-webkit-user-select:none;user-select:none}
 </style>
 <div class="ov" id="bingo" role="dialog" aria-modal="true" aria-labelledby="bingoT">
   <div class="dlg" style="text-align:center">
@@ -519,7 +576,7 @@ const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" wid
 // locked: the card is in play mode. step: which setup step to show when unlocked.
 let S={name:"",color:0,card:[],marks:[],bingoAt:0,custom:[],packs:{c:true,f:true,n:true,h:true},seen:false,mode:"line",locked:false,step:0,code:"",off:[],decks:[]};
 let db=null,uid=null,meRef=null,gameRef=null,unsubs=[],peers=[],peerCustom=[],code="main",lastLines={},armed=false;
-let shared=false,gameSeen=false,gameBy="",sel="line",selTouched=false,lastWin=0,menuT=0;
+let shared=false,gameSeen=false,gameBy="",sel="line",selTouched=false,lastWin=0;
 
 /* ---- Game modes: classic bingo-hall patterns plus a few holiday ones ----
    A pattern is a list of shapes, each a 25-bit mask (bit i = square i, 12 = free).
@@ -867,24 +924,92 @@ function renderPlayers(){
   const dot=p=>`<span class="dot" style="background:${COLORS[p.c]}"></span>`,tag=p=>`${p.me?" <em>(you)</em>":""}${p.away?" <em>(away)</em>":""}`;
   $("players").innerHTML=list.map(p=>`<div class="pl${p===first?" lead":""}${p.away?" away":""}">${miniHTML(p,P)}<div><div class="pn">${dot(p)}${esc(p.n)}${tag(p)}</div><div class="ps">${bits(p.m&~FREE_B)} of 24 marked${p===first?" · first to bingo":""}${p.v?" · voted to X-Mas":""}</div></div><span class="badge${p.ev.won?" b":p.ev.toGo===1?" n":""}">${stat(p.ev)}</span></div>`).join("");
   $("lobby").innerHTML=list.map(p=>`<span class="lp${p.away?" away":""}">${dot(p)}${esc(p.n)}${tag(p)}</span>`).join("");
-  const others=list.filter(p=>!p.me);
-  $("strip").innerHTML=others.map(p=>`<span class="chip${p.ev.won?" b":p.ev.toGo===1?" near":""}${p.away?" away":""}">${dot(p)}${esc(p.n)} <b>${p.ev.won?"BINGO":p.ev.toGo+" to go"}</b></span>`).join("");
-  $("strip").hidden=!others.length;
+  // Once smack talk is reachable, each player's chip is a button that aims smack talk at them.
+  const others=list.filter(p=>!p.me),el=talkOK?"button":"span";
+  $("strip").innerHTML=others.map(p=>`<${el} class="chip${p.ev.won?" b":p.ev.toGo===1?" near":""}${p.away?" away":""}"${talkOK?` type="button" data-id="${esc(p.id)}"><span class="sr">Smack talk to </span>`:">"}${dot(p)}${esc(p.n)} <b>${p.ev.won?"BINGO":p.ev.toGo+" to go"}</b></${el}>`).join("");
+  $("srow").hidden=!others.length;$("talkBtn").hidden=!talkOK;
   checkX(list);
 }
 
-/* ---- Game menu (play screen) ---- */
-function openMenu(){const o=$("menu");clearTimeout(menuT);o.classList.add("show");document.documentElement.style.overflow="hidden";requestAnimationFrame(()=>requestAnimationFrame(()=>{if(o.classList.contains("show"))o.classList.add("open")}));setTimeout(()=>$("menuX").focus({preventScroll:true}),60)}
-function closeMenu(){const o=$("menu");if(!o.classList.contains("show"))return;o.classList.remove("open");$("sheet").style.transform="";document.documentElement.style.overflow="";clearTimeout(menuT);menuT=setTimeout(()=>o.classList.remove("show"),380);if(S.locked)$("menuBtn").focus({preventScroll:true})}
-$("menuBtn").onclick=openMenu;$("menuX").onclick=closeMenu;$("menuBg").onclick=closeMenu;
+/* ---- Bottom sheets on the play screen: the game menu and smack talk ---- */
+const sheets=[];
+function makeSheet(id,backId){
+  const o=$(id),sh=o.querySelector(".sheet"),top=o.querySelector(".sh-top"),x=o.querySelector(".x");let t=0;
+  const api={
+    open(){for(const s of sheets)if(s!==api)s.close(true);clearTimeout(t);o.classList.add("show");document.documentElement.style.overflow="hidden";requestAnimationFrame(()=>requestAnimationFrame(()=>{if(o.classList.contains("show"))o.classList.add("open")}));setTimeout(()=>x.focus({preventScroll:true}),60)},
+    // quiet: another sheet is taking over, so focus stays where it is.
+    close(quiet){if(!o.classList.contains("show"))return;o.classList.remove("open");sh.style.transform="";document.documentElement.style.overflow="";clearTimeout(t);t=setTimeout(()=>o.classList.remove("show"),380);if(S.locked&&!quiet)$(backId).focus({preventScroll:true})}
+  };
+  x.onclick=()=>api.close();o.querySelector(".sheet-bg").onclick=()=>api.close();
+  // Drag the sheet's top edge down to close it.
+  let y0=null,dy=0;
+  top.addEventListener("pointerdown",e=>{if(e.target.closest("button")||innerWidth>=700)return;y0=e.clientY;dy=0;sh.style.transition="none";try{top.setPointerCapture(e.pointerId)}catch(_){}});
+  top.addEventListener("pointermove",e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=`translateY(${dy}px)`});
+  const end=()=>{if(y0===null)return;y0=null;sh.style.transition="";if(dy>80)api.close();else sh.style.transform=""};
+  top.addEventListener("pointerup",end);top.addEventListener("pointercancel",end);
+  sheets.push(api);return api;
+}
+const menu=makeSheet("menu","menuBtn"),talk=makeSheet("talk","talkBtn");
+function openMenu(){menu.open()}
+function closeMenu(){for(const s of sheets)s.close()}
+$("menuBtn").onclick=openMenu;
 addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 $("unlockBtn").onclick=unlock;
-// Drag the sheet's top edge down to close it.
-{let y0=null,dy=0;const sh=$("sheet"),top=$("sheetTop");
-top.addEventListener("pointerdown",e=>{if(e.target.closest("button")||innerWidth>=700)return;y0=e.clientY;dy=0;sh.style.transition="none";try{top.setPointerCapture(e.pointerId)}catch(_){}});
-top.addEventListener("pointermove",e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=`translateY(${dy}px)`});
-const end=()=>{if(y0===null)return;y0=null;sh.style.transition="";if(dy>80)closeMenu();else sh.style.transform=""};
-top.addEventListener("pointerup",end);top.addEventListener("pointercancel",end)}
+
+/* ---- Smack talk: emotes and taunts that pop up on every phone in the game ----
+   games/{code}/talk/{uid} holds each player's latest one, {e, to, n, c, t}. Only ids from
+   these lists can be sent, and a phone ignores ids it doesn't know, so no free text gets through. */
+const EMOTES=[["lol","😂","Laughing"],["eye","🙄","Eye roll"],["omg","😱","Shocked"],["cry","😭","Crying"],["aww","🥰","Aww"],["face","🤦","Facepalm"],["look","👀","Eyes"],["fire","🔥","Fire"],["zzz","😴","Snoring"],["tree","🎄","Christmas tree"]];
+const TAUNTS=[["near","One away. Sweating yet?"],["weep","Read 'em and weep!"],["lonely","Your card looks lonely."],["elf","Nice try, elf."],["coal","Coal in your stocking!"],["nope","That doesn't count!"],["counts","It counts! Mark it!"],["called","Called it!"]];
+const EMO=Object.fromEntries(EMOTES.map(([k,e,l])=>[k,{e,l}])),TAUNT=Object.fromEntries(TAUNTS);
+// talkOK: the talk collection can be read (the rules allow it). talkTo: who the sheet is aimed at, "" for everyone.
+let talkOK=false,talkReady=false,talkSeen={},talkTo="",talkAt=0;
+$("talkEmo").innerHTML=EMOTES.map(([k,e,l])=>`<button type="button" data-e="${k}" aria-label="${l}">${e}</button>`).join("");
+$("talkLines").innerHTML=TAUNTS.map(([k,t])=>`<button type="button" data-e="${k}">${esc(t)}</button>`).join("");
+const nameOf=id=>{const q=peers.find(p=>p.id===id);return q&&typeof q.n==="string"?clean(q.n).slice(0,20)||"Player":""};
+function openTalk(to){talkTo=to||"";renderTalkTo();talk.open()}
+function renderTalkTo(){
+  const others=players().filter(p=>!p.me);
+  if(!others.some(p=>p.id===talkTo))talkTo="";
+  $("talkTo").innerHTML=`<small>To</small><button type="button" data-id="" aria-pressed="${!talkTo}">Everyone</button>`+others.map(p=>`<button type="button" data-id="${esc(p.id)}" aria-pressed="${talkTo===p.id}"${p.away?' class="away"':""}><span class="dot" style="background:${COLORS[p.c]}"></span>${esc(p.n)}</button>`).join("");
+}
+$("talkTo").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;talkTo=b.dataset.id;renderTalkTo();buzz(8)});
+for(const id of ["talkEmo","talkLines"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b)sendTalk(b.dataset.e)});
+$("talkBtn").onclick=()=>openTalk("");
+$("strip").addEventListener("click",e=>{const b=e.target.closest("button.chip");if(b)openTalk(b.dataset.id)});
+function sendTalk(e){
+  if(!EMO[e]&&!TAUNT[e])return;
+  if(Date.now()-talkAt<1500){toast("One at a time! Try again in a second.");return}
+  talkAt=Date.now();talk.close();buzz(12);
+  showTalk({e,to:talkTo,c:S.color,me:true});
+  if(!gameRef||!uid)return;
+  gameRef.collection("talk").doc(uid).set({e,to:talkTo,n:(S.name||"Player").slice(0,20),c:S.color,t:stamp()})
+    .catch(()=>toast("Couldn't send that. Try again."));
+}
+// The first snapshot only notes what was already said. After that, anything new from the last 45 seconds pops up
+// (a phone waking from sleep gets the latest from each player, which may be old by then).
+function onTalk(snap){
+  talkOK=true;
+  for(const ch of snap.docChanges()){
+    if(ch.type==="removed")continue;
+    const id=ch.doc.id,d=ch.doc.data(),at=d.t&&d.t.toMillis?d.t.toMillis():0;
+    if(at<=(talkSeen[id]||0))continue;
+    talkSeen[id]=at;
+    if(talkReady&&id!==uid&&Math.abs(Date.now()-at)<45e3)showTalk({e:d.e,to:d.to,n:d.n,c:d.c});
+  }
+  if(!talkReady){talkReady=true;renderPlayers()}
+}
+function showTalk(m){
+  const emo=EMO[m.e],line=TAUNT[m.e];if(!emo&&!line)return;
+  const who=m.me?"You":clean(m.n).slice(0,20)||"Player",col=COLORS[Math.max(0,Math.min(4,m.c|0))];
+  const toMe=!m.me&&!!m.to&&m.to===uid,tgt=m.to?(toMe?"you":nameOf(m.to)):"";
+  $("talkSay").textContent=`${who}${tgt?" to "+tgt:""}: ${emo?emo.l:line}`;
+  if(toMe)buzz([30,50,30]);
+  if(document.hidden)return;
+  const el=document.createElement("div"),tag=`<span><i class="dot" style="background:${col}"></i>${esc(who)}${tgt?` <em>→ ${esc(tgt)}</em>`:""}</span>`;
+  if(emo){el.className="tk-e";el.style.left=(6+Math.random()*64)+"%";el.innerHTML=`<b>${emo.e}</b>${tag}`;$("talkFx").appendChild(el);setTimeout(()=>el.remove(),3000)}
+  else{const lane=$("talkLane");el.className="tk-l"+(toMe?" me":"");el.innerHTML=`${tag}<b>${esc(line)}</b>`;lane.appendChild(el);while(lane.children.length>3)lane.firstElementChild.remove();setTimeout(()=>el.remove(),4000)}
+}
 async function invite(){
   const u=location.origin+location.pathname+"#"+code;
   if(navigator.share){try{await navigator.share({title:"Holiday Movie Bingo",text:"Come play holiday movie bingo with us!",url:u});return}catch(e){if(e&&e.name==="AbortError")return}}
@@ -895,7 +1020,8 @@ $("inviteBtn").onclick=invite;$("invite2").onclick=invite;
 /* ---- Live sync: Cloud Firestore + anonymous auth ----
    games/{code}                one doc per game: tonight's pattern, {p, by, n, t}
    games/{code}/players/{uid}  one summary doc per player
-   games/{code}/squares/{id}   house squares, {t, by, n, ts} */
+   games/{code}/squares/{id}   house squares, {t, by, n, ts}
+   games/{code}/talk/{uid}     each player's latest smack talk, {e, to, n, c, t} */
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const mine=()=>({n:(S.name||"Player").slice(0,20),c:S.color,m:mask(S.marks),l:Math.min(12,evalNow().wins),b:S.bingoAt||0,v:!!S.vote,xa:S.xa||0,on:true,t:stamp()});
 // Nothing is written until the player has a name, so nobody shows up as "Player".
@@ -955,11 +1081,14 @@ function enter(c){
   if(!db||!uid)return;
   unsubs.forEach(u=>u());unsubs=[];
   lastLines={};peers=[];peerCustom=[];shared=false;gameSeen=false;gameBy="";
+  talkOK=false;talkReady=false;talkSeen={};
   const g=db.collection("games").doc(code);
   meRef=g.collection("players").doc(uid);gameRef=g;
   const fail=()=>setStatus(false,"Playing solo — can't reach the live game");
   unsubs.push(g.collection("players").onSnapshot(onPlayers,fail));
   unsubs.push(g.collection("squares").orderBy("ts","desc").limit(100).onSnapshot(onSquares,fail));
+  // If smack talk can't be read (rules not published yet), its button stays hidden and the rest plays on.
+  unsubs.push(g.collection("talk").onSnapshot(onTalk,()=>{talkOK=false;renderPlayers()}));
   // If the game doc can't be read (older rules), each phone keeps its own pattern.
   unsubs.push(g.onSnapshot(onGame,()=>{shared=false;gameSeen=true;render()}));
   push();render();
