@@ -29,18 +29,18 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Falling snow behind everything. The tiles repeat every 480px, so a 480px step loops seamlessly. */
+/* The snow globe: snow falls behind everything, under a faint curve of glass. When it's shaken, the snow
+   swirls (a few big flakes drift over everything, on the front layer) and slowly settles. */
 .snow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.snow i{position:absolute;top:-480px;bottom:0;left:-40px;right:-40px;animation:snowfall 38s linear infinite,sway 9s ease-in-out infinite alternate}
-.snow i+i{opacity:.8;animation-duration:21s,6s}
-@keyframes snowfall{to{transform:translateY(480px)}}
-@keyframes sway{to{translate:24px 0}}
-body.idle .snow i{animation-play-state:paused}
+.snow::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 36% at 16% 9%,rgba(255,255,255,.075),transparent 70%),radial-gradient(135% 95% at 50% 40%,transparent 60%,rgba(0,0,0,.3))}
+.snow canvas,#snowFront{position:absolute;inset:0;width:100%;height:100%}
+#snowFront{position:fixed;z-index:26;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="snow" aria-hidden="true"><i id="snowA"></i><i id="snowB"></i></div>
+<div class="snow" aria-hidden="true"><canvas id="snowBack"></canvas></div>
+<canvas id="snowFront" aria-hidden="true"></canvas>
 
 <style>
 .top{position:relative;z-index:1;padding:48px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));overflow:hidden}
@@ -74,10 +74,27 @@ input[type=text]::placeholder{color:#8fb0a5}
 .status{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);margin-bottom:12px}
 .pulse{width:10px;height:10px;border-radius:50%;background:#7c8f88;flex:none}
 .pulse.live{background:#5ee08a;box-shadow:0 0 0 4px rgba(94,224,138,.2)}
+/* Hanging from the light string, top right: the snow globe (tap to shake it) and the trivia tag. */
+.hang{position:absolute;top:0;right:max(8px,env(safe-area-inset-right));z-index:2;display:flex;align-items:flex-start}
+.hang button{position:relative;display:grid;justify-items:center;min-width:44px;height:48px;padding:0;border:0;background:none;color:var(--ink);transform-origin:50% 0;animation:swing 3.4s ease-in-out infinite alternate}
+.hang button+button{animation-delay:-1.7s}
+.hang button::before{content:"";width:0;height:var(--cord,8px);border-left:1.5px solid #4d625b}
+.hang .hg-g svg{width:34px;height:38px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.hang .hg-t{--cord:12px;margin-left:2px}
+.hang .hg-t span{display:flex;align-items:center;gap:4px;height:28px;padding:0 10px 0 8px;border-radius:7px 7px 7px 7px;background:linear-gradient(#d4142f,#a50d25);box-shadow:inset 0 0 0 1.5px rgba(255,204,61,.8),0 4px 10px rgba(0,0,0,.4);font:600 15px/1 Fredoka,sans-serif;color:#fff;white-space:nowrap}
+.hang .hg-t span::before{content:"";width:5px;height:5px;border-radius:50%;background:#fbf7ef;box-shadow:inset 0 0 0 1.5px #7a0c1e}
+@keyframes swing{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.hang button.shook{animation:shook .7s cubic-bezier(.3,1.4,.5,1)}
+@keyframes shook{20%{transform:rotate(-22deg)}45%{transform:rotate(17deg)}70%{transform:rotate(-8deg)}}
+body.idle .hang button{animation-play-state:paused}
 </style>
 <header class="top">
   <svg class="snowbg" id="snowbg" aria-hidden="true"></svg>
   <svg class="lights" id="lights" aria-hidden="true"></svg>
+  <div class="hang">
+    <button class="hg-g" id="globeBtn" type="button" aria-label="Shake the snow globe" aria-haspopup="dialog"><svg viewBox="0 0 34 38" aria-hidden="true"><rect x="14" y="0" width="6" height="4" rx="1" fill="#c99a1d"/><circle cx="17" cy="18" r="13.5" fill="#cfe9ff" fill-opacity=".22" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/><path d="M17 10l-5 9h3l-4 6h12l-4-6h3z" fill="#2fa35a"/><rect x="15.6" y="25" width="2.8" height="3" fill="#8a5a2b"/><g fill="#fff"><circle cx="10" cy="13" r="1.1"/><circle cx="24" cy="12" r=".9"/><circle cx="25" cy="21" r="1.2"/><circle cx="9" cy="22" r=".9"/><circle cx="20" cy="8.5" r=".8"/></g><path d="M8.5 11.5a10 10 0 0 1 6-5" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/><path d="M6 30h22l2.5 7h-27z" fill="#c8102e"/><path d="M6 30h22" stroke="#ffcc3d" stroke-width="2"/></svg></button>
+    <button class="hg-t" id="tvBtn" type="button" aria-haspopup="dialog"><span>Trivia</span></button>
+  </div>
   <div class="head">
     <h1 id="title">Bad Holiday Movie <span>Bingo</span><span class="rtag">Rated R</span></h1>
     <button class="lockbtn" id="menuBtn" type="button" aria-label="Game menu" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
@@ -548,6 +565,11 @@ body.playing.mvon .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
         <button class="btn" id="unlockBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 7.6-1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Unlock card</button>
       </div>
       <p class="note">Unlock card to change tonight's game, swap squares or deal a new card. Your marks stay.</p>
+      <h3>Holiday extras</h3>
+      <div class="menuacts" style="margin-top:0">
+        <button class="btn" id="tvBtn2" type="button" aria-haspopup="dialog"><span aria-hidden="true">🎄</span>Trivia</button>
+        <button class="btn" id="globeBtn2" type="button" aria-haspopup="dialog"><span aria-hidden="true">❄️</span>Snow globe</button>
+      </div>
     </div>
   </div>
 </div>
@@ -678,6 +700,100 @@ body.playing.mvon .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
         <div class="row"><input type="text" id="ngCode" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"><button class="btn" id="ngShuf" type="button" aria-label="Suggest another code">🎲</button></div>
       </div>
       <button class="btn gold ng-go" id="ngGo" type="button">Start the new game</button>
+    </div>
+  </div>
+</div>
+
+<style>
+/* ---- Christmas trivia: one phone reads the questions out loud and keeps score ---- */
+.tv-lede{color:var(--soft);margin:0 0 4px}
+.tv-pl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tv-pl:empty{display:none}
+.tv-pl span{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:0 2px 0 14px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-weight:700}
+.tv-pl .x{min-width:38px;min-height:38px;font-size:22px}
+.tv-all{display:inline-block;margin:6px 0 -6px -6px}
+.seg{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px}
+.seg button{min-height:54px;padding:6px 4px;border-radius:14px;border:2px solid transparent;background:var(--bg2);color:var(--ink);font:600 16px/1.15 Fredoka,sans-serif;transition:transform .12s}
+.seg button small{display:block;margin-top:2px;font:700 12px/1.2 "Atkinson Hyperlegible",sans-serif;color:var(--soft)}
+.seg button span{font-size:20px}
+.seg button[aria-pressed=true]{border-color:var(--gold);background:#1d5446}
+.seg button:active{transform:scale(.96)}
+.tv-go{width:100%;min-height:56px;margin-top:20px;font-size:18px}
+.tv-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px}
+.tv-head .kicker{margin:0}
+.tv-head small{font-size:13px;color:var(--soft);white-space:nowrap}
+.tv-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.tv-bar i{display:block;height:100%;border-radius:3px;background:var(--gold);transition:width .4s}
+.sh-body .tv-q{margin:16px 0 14px;font:600 clamp(22px,6.2vw,27px)/1.22 Fredoka,sans-serif;outline:none}
+.tv-opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tv-opts li{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px 8px 8px;border-radius:14px;background:var(--tile);color:var(--tink);font:600 18px/1.2 Fredoka,sans-serif;box-shadow:inset 0 -3px 0 #e6dfd0;transition:opacity .3s,background-color .3s,transform .3s}
+.tv-opts b{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font-size:17px}
+.tv-opts.shown li{opacity:.45}
+.tv-opts.shown li.ok{opacity:1;background:#2fa35a;color:#fff;box-shadow:inset 0 -3px 0 #1d7a40,0 0 0 3px var(--gold);transform:scale(1.02)}
+.tv-opts.shown li.ok b{background:#fff;color:#1d7a40}
+.tv-opts li.ok.pop{animation:tvok .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes tvok{40%{transform:scale(1.07)}}
+.tv-fact{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,204,61,.1);color:var(--soft);font-size:15px;line-height:1.4}
+.tv-fact b{color:var(--gold)}
+.tv-who{display:flex;flex-wrap:wrap;gap:8px}
+.tv-who button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px 4px 16px;border-radius:999px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);font:600 17px/1.1 Fredoka,sans-serif;transition:transform .12s}
+.tv-who button i{font-style:normal;min-width:30px;height:30px;padding:0 6px;border-radius:15px;display:grid;place-items:center;background:rgba(0,0,0,.25);color:var(--soft);font-size:15px}
+.tv-who button[aria-pressed=true]{border-color:#2fa35a;background:#1f7a46}
+.tv-who button[aria-pressed=true] i{background:var(--gold);color:#3a2a00}
+.tv-who button:active{transform:scale(.95)}
+.tv-sc{margin:14px 0 0;font-size:15px;color:var(--soft)}
+.tv-sc b{color:var(--ink)}
+.tv-low{display:flex;justify-content:space-between;gap:8px;margin-top:6px}
+.tv-low .linkbtn{margin:0 -6px;font-size:15px}
+.tv-win{text-align:center;padding:4px 0 6px}
+.tv-win > span{display:block;font-size:64px;line-height:1;animation:ngwob .5s ease-in-out .2s 4 alternate}
+.sh-body .tv-win .big{font-size:clamp(34px,10vw,52px);overflow-wrap:anywhere;margin-top:8px;color:var(--gold);outline:none}
+.tv-win p:not(.big){margin:6px 0 0;color:var(--soft)}
+.tv-board{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.tv-board li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--bg2);font-weight:700}
+.tv-board li.top{box-shadow:0 0 0 2px var(--gold)}
+.tv-board li span{flex:none;width:28px;font-size:22px;text-align:center}
+.tv-board li em{flex:1;font-style:normal;overflow-wrap:anywhere}
+.tv-board li b{font:600 22px/1 Fredoka,sans-serif;color:var(--gold)}
+.tv-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.tv-acts .btn{min-height:54px;font-size:17px}
+/* ---- Snow globe settings ---- */
+#globeS .sheet-bg{background:rgba(3,15,11,.3)}
+.gl-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding:12px 14px;border-radius:14px;background:var(--bg2)}
+.gl-row b{display:block}
+.gl-row small{display:block;font-size:14px;color:var(--soft)}
+.tv-who button,.seg button,.tv-opts li{-webkit-user-select:none;user-select:none}
+</style>
+<div class="sheet-ov" id="trivia">
+  <div class="sheet-bg"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tvT">
+    <div class="sh-top">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="sh-head"><h2 id="tvT">Christmas trivia</h2><button class="x" type="button" aria-label="Close">×</button></div>
+    </div>
+    <div class="sh-body" id="tvBody"></div>
+  </div>
+</div>
+<div class="sheet-ov" id="globeS">
+  <div class="sheet-bg"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="globeT">
+    <div class="sh-top">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="sh-head"><h2 id="globeT">Snow globe</h2><button class="x" type="button" aria-label="Close">×</button></div>
+      <p class="note" style="margin:0 0 4px" id="glNote">Every bingo and trivia winner shakes it too.</p>
+    </div>
+    <div class="sh-body">
+      <button class="btn gold tv-go" id="glShake" type="button" style="margin-top:8px">❄️ Shake it again</button>
+      <h3>How much snow?</h3>
+      <div class="seg" id="glSnow" role="group" aria-label="How much snow">
+        <button type="button" data-v="2" aria-pressed="false"><span aria-hidden="true">🌨️</span><br>Blizzard</button>
+        <button type="button" data-v="1" aria-pressed="false"><span aria-hidden="true">❄️</span><br>Light</button>
+        <button type="button" data-v="0" aria-pressed="false"><span aria-hidden="true">🌙</span><br>Off</button>
+      </div>
+      <div class="gl-row" id="glMoRow" hidden>
+        <span><b id="glMoL">Shake your phone to stir it</b><small id="glMoS">Give your phone a shake and the snow swirls.</small></span>
+        <button class="sw" id="glMo" type="button" role="switch" aria-checked="false" aria-labelledby="glMoL"></button>
+      </div>
     </div>
   </div>
 </div>
@@ -1094,10 +1210,12 @@ function jingleAll(){for(let c=0;c<5;c++)setTimeout(()=>jingle(c),c*70)}
 function celebrate(){
   closeMenu();
   const o=$("bingo");o.classList.remove("show");void o.offsetWidth;o.classList.add("show");$("bingoOk").focus({preventScroll:true});
-  jingleAll();buzz([40,60,40,60,160]);
+  jingleAll();buzz([40,60,40,60,160]);globe.shake(1);confetti(64);
+}
+function confetti(count){
   if(calm)return;
   const cols=["#ff4d5e","#ffcc3d","#45cf78","#5aa8ff","#d07af0","#ffffff"];
-  for(let k=0;k<64;k++){
+  for(let k=0;k<count;k++){
     const f=document.createElement("i");f.className="cf";
     if(k%4===1){f.className+=" t";f.textContent="❄";f.style.color="#fff";f.style.fontSize=(14+Math.random()*16)+"px"}
     else if(k%4===3){f.className+=" t";f.textContent="★";f.style.color="#ffcc3d";f.style.fontSize=(14+Math.random()*14)+"px"}
@@ -1690,15 +1808,378 @@ function lightsDraw(){
   sb.innerHTML=f;
 }
 const lro=new ResizeObserver(lightsDraw);lro.observe($("lights"));
-// A 480px tile of random flakes; circles crossing an edge are repeated on the other side so it tiles.
-function snowTile(n,r0,r1,o0,o1,seed){let s=seed,f="";const rnd=()=>(s=s*16807%2147483647)/2147483647;
-  for(let i=0;i<n;i++){const x=rnd()*480,y=rnd()*480,r=r0+rnd()*(r1-r0),o=(o0+rnd()*(o1-o0)).toFixed(2);
-    for(const dx of [-480,0,480])for(const dy of [-480,0,480]){const cx=x+dx,cy=y+dy;if(cx>-4&&cx<484&&cy>-4&&cy<484)f+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" opacity="${o}"/>`}}
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" fill="#fff">${f}</svg>`)}")`}
-$("snowA").style.backgroundImage=snowTile(48,.6,1.4,.2,.5,11);
-$("snowB").style.backgroundImage=snowTile(16,1.4,2.5,.4,.8,29);
 // Ambient motion pauses after 90 seconds without a touch, to save battery during the movie.
 {let t;const wake=()=>{document.body.classList.remove("idle");clearTimeout(t);t=setTimeout(()=>document.body.classList.add("idle"),90e3)};for(const ev of ["pointerdown","keydown","scroll"])addEventListener(ev,wake,{passive:true});wake()}
+
+/* ---- The snow globe ----
+   Snow falls on a canvas behind everything. Shaking the globe (the globe up top, a shaken phone, a bingo, a
+   trivia win) kicks the snow up from the bottom and swirls it around the screen; it slowly settles, like snow in
+   water. While it swirls, some big flakes drift over everything on a second canvas in front.
+   Settings are per phone, in localStorage "hmbFx": snow 2 blizzard, 1 light, 0 off; mo shake-the-phone
+   (null until chosen: on where the browser lets pages feel motion without asking, off where it asks first,
+   as iPhones do). */
+let FX={snow:2,mo:null};
+try{const d=JSON.parse(localStorage.getItem("hmbFx")||"null");if(d)FX=Object.assign(FX,d)}catch(e){}
+const fxStore=()=>{try{localStorage.setItem("hmbFx",JSON.stringify(FX))}catch(e){}};
+const MO_ASK=typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function";
+const MO_HAS=typeof DeviceMotionEvent!=="undefined"&&matchMedia("(pointer:coarse)").matches;
+const globe=(()=>{
+  const back=$("snowBack"),front=$("snowFront"),bx=back.getContext("2d"),fx=front.getContext("2d");
+  let W=0,H=0,flakes=[],stir=0,spin=1,raf=0,last=0,frontOn=false;
+  // One soft flake, drawn once and stamped at every size.
+  const dot=document.createElement("canvas");dot.width=dot.height=32;
+  {const g=dot.getContext("2d"),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,"#fff");r.addColorStop(.4,"rgba(255,255,255,.9)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,32,32)}
+  const want=()=>!FX.snow?0:FX.snow===2?Math.min(900,Math.round(W*H/950)):Math.min(260,Math.round(W*H/3800));
+  // z is depth: near flakes are bigger, brighter and fall faster.
+  function flake(tmp){const z=Math.random();return{z,r:.7+Math.pow(z,1.6)*3.9,x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,ph:Math.random()*6.3,w:.3+Math.random()*1.1,a:.3+z*.65,tmp,fr:false}}
+  function fill(){const n=want();let keep=flakes.filter(f=>!f.tmp);const tmp=flakes.filter(f=>f.tmp);
+    while(keep.length<n)keep.push(flake(false));keep.length=Math.min(keep.length,n);flakes=keep.concat(tmp)}
+  function size(){
+    const dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+    for(const c of [back,front]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+    bx.setTransform(dpr,0,0,dpr,0,0);fx.setTransform(dpr,0,0,dpr,0,0);fill();draw();
+  }
+  function step(dt,t){
+    const cx=W/2,cy=H*.46,sw=stir*stir*720,fade=Math.min(1,stir*2.5);
+    for(let i=flakes.length-1;i>=0;i--){const f=flakes[i];
+      // Its own drift: falling, swaying side to side.
+      let tx=Math.sin(t*f.w+f.ph)*(5+f.z*16),ty=12+f.z*40;
+      // While stirred: swirl around the middle of the screen, carried up a little.
+      if(sw>1){const dx=f.x-cx,dy=f.y-cy,d=Math.hypot(dx,dy)+60,k=sw*(.55+f.z)/d;tx+=-dy*k*spin;ty+=dx*k*spin-stir*50}
+      // The water in a globe: velocity eases toward the drift slowly while stirred, quickly once settled.
+      const e=1-Math.exp(-dt*(stir>.05?1.1:2.6));f.vx+=(tx-f.vx)*e;f.vy+=(ty-f.vy)*e;
+      f.x+=f.vx*dt;f.y+=f.vy*dt;
+      if(f.x<-12)f.x+=W+24;else if(f.x>W+12)f.x-=W+24;
+      if(f.y>H+12){if(f.tmp&&stir<.2){flakes.splice(i,1);continue}f.y=-10;f.x=Math.random()*W;f.vy*=.3}
+      else if(f.y<-40)f.y=stir>.1?H+10:-10;
+      if(f.fr&&fade<.02)flakes.splice(i,1);
+    }
+    stir=Math.max(0,stir-dt/8);
+  }
+  function draw(){
+    bx.clearRect(0,0,W,H);if(frontOn)fx.clearRect(0,0,W,H);frontOn=false;
+    const fade=Math.min(1,stir*2.5);
+    for(const f of flakes){const c=f.fr?fx:bx,s=f.r*2.6;if(f.fr){frontOn=true;c.globalAlpha=f.a*fade}else c.globalAlpha=f.a;c.drawImage(dot,f.x-s/2,f.y-s/2,s,s)}
+    bx.globalAlpha=fx.globalAlpha=1;
+  }
+  const still=()=>calm||!FX.snow||document.hidden||document.body.classList.contains("idle");
+  function tick(now){
+    raf=0;if(still()){draw();return}
+    const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+    step(dt,now/1000);draw();raf=requestAnimationFrame(tick);
+  }
+  function run(){if(!raf&&!still()){last=0;raf=requestAnimationFrame(tick)}}
+  function shake(power){
+    if(calm||!FX.snow||!W)return;
+    power=power||1;spin=Math.random()<.5?-1:1;stir=Math.min(1,stir+.85*power);
+    // Kick the snow that's already falling, then throw up more from the bottom of the globe.
+    for(const f of flakes){f.vx+=(Math.random()-.5)*640*power;f.vy-=(150+Math.random()*520)*power}
+    // Shaking again and again tops the extra snow up instead of piling on more.
+    const n=Math.min(Math.round(want()*power),Math.round(want()*1.4)-flakes.filter(f=>f.tmp).length);
+    for(let i=0;i<n;i++){const f=flake(true);f.y=H-Math.random()*60;f.vx=(Math.random()-.5)*760;f.vy=-(520+Math.random()*1100)*power;
+      // About one in four is a big flake that drifts over everything.
+      if(i%4===0){f.fr=true;f.z=.8+Math.random()*.2;f.r=3+Math.random()*4;f.a=.9}
+      flakes.push(f)}
+    for(const b of [$("globeBtn")]){b.classList.remove("shook");void b.offsetWidth;b.classList.add("shook")}
+    run();
+  }
+  function set(v){FX.snow=v;fxStore();if(!v)flakes=[];fill();draw();run()}
+  addEventListener("resize",size);
+  for(const ev of ["pointerdown","keydown","scroll","visibilitychange"])addEventListener(ev,()=>setTimeout(run,0),{passive:true});
+  size();
+  // Opening the page: the globe has just been set down, so the snow is still settling.
+  if(!calm&&FX.snow){stir=.55;for(const f of flakes){f.vx=(Math.random()-.5)*300;f.vy=-Math.random()*200}}
+  run();
+  return{shake,set};
+})();
+$("globeBtn").addEventListener("animationend",e=>{if(e.animationName==="shook")e.currentTarget.classList.remove("shook")});
+
+// Shake the phone to stir the snow. iPhones ask permission first, so there it starts off until switched on.
+const moOn=()=>MO_HAS&&!calm&&(FX.mo===null?!MO_ASK:!!FX.mo);
+let moAt=0,moLast=null,moHooked=false;
+function onMotion(e){
+  const a=e.acceleration,g=e.accelerationIncludingGravity;let m=0;
+  if(a&&a.x!=null)m=Math.hypot(a.x,a.y,a.z);
+  else if(g&&g.x!=null){if(moLast)m=Math.hypot(g.x-moLast.x,g.y-moLast.y,g.z-moLast.z);moLast={x:g.x,y:g.y,z:g.z}}
+  if(m>17&&moOn()&&Date.now()-moAt>1500){moAt=Date.now();globe.shake(1)}
+}
+function moHook(){if(!moHooked&&moOn()){moHooked=true;addEventListener("devicemotion",onMotion)}}
+// On an iPhone, asking only works from a tap. Asking again after it was allowed doesn't show anything.
+function moAsk(){
+  if(!MO_ASK)return Promise.resolve(true);
+  return DeviceMotionEvent.requestPermission().then(r=>r==="granted").catch(()=>false);
+}
+moHook();
+
+const globeS=makeSheet("globeS","globeBtn");
+function globeRender(){
+  for(const b of $("glSnow").children)b.setAttribute("aria-pressed",String(+b.dataset.v===FX.snow));
+  $("glMoRow").hidden=!MO_HAS||calm;
+  $("glMo").setAttribute("aria-checked",String(moOn()));
+  $("glShake").disabled=calm||!FX.snow;
+  $("glNote").textContent=calm?"Your phone is set to reduce motion, so the snow holds still.":!FX.snow?"The snow is off.":"Every bingo and trivia winner shakes it too.";
+}
+function globeOpen(){globeRender();globeS.open();globe.shake(.8);if(FX.mo&&MO_ASK)moAsk().then(ok=>{if(ok)moHook()})}
+$("globeBtn").onclick=globeOpen;
+$("globeBtn2").onclick=globeOpen;
+$("glShake").onclick=()=>{globeS.close();setTimeout(()=>globe.shake(1),250)};
+$("glSnow").onclick=e=>{const b=e.target.closest("button");if(!b)return;globe.set(+b.dataset.v);globeRender();if(FX.snow)globe.shake(.6)};
+$("glMo").onclick=()=>{
+  if(moOn()){FX.mo=false;fxStore();globeRender();return}
+  moAsk().then(ok=>{
+    if(!ok){FX.mo=false;fxStore();globeRender();toast("Your phone said no to motion. Tap the snow globe up top instead.");return}
+    FX.mo=true;fxStore();moHook();globeRender();toast("Shake your phone to stir the snow!");
+  });
+};
+
+/* ---- Christmas trivia: one phone reads each question out loud, and whoever gets it right scores a point ----
+   Each question is [level, question, [the right answer, then three wrong ones], fun fact or null]. Level 1 is
+   easy enough for kids, 3 is for movie buffs. Answers are shuffled when a game is dealt. Scores stay on this
+   phone; the game in progress is saved in localStorage "hmbTv", so closing the sheet or the page keeps it. */
+const TQ=[
+[1,"In “Elf,” what's the name of Will Ferrell's character?",["Buddy","Kevin","Ralphie","Clark"],"He's a human raised by elves at the North Pole."],
+[1,"In “Home Alone,” where is Kevin's family flying when they leave him behind?",["Paris","London","Hawaii","New York"],"In “Home Alone 2,” the family flies to Florida and Kevin ends up in New York."],
+[1,"What's the name of the Grinch's dog?",["Max","Rex","Bolt","Buddy"],"The Grinch ties an antler to his head so he can play a reindeer."],
+[1,"What brings Frosty the Snowman to life?",["A magic hat","A carrot nose","A wish on a star","A snow globe"],"A magician named Professor Hinkle wants the hat back."],
+[1,"In “Rudolph the Red-Nosed Reindeer,” what does Hermey the elf want to be?",["A dentist","A pilot","A baker","A singer"],"He'd rather fix teeth than make toys."],
+[1,"In “The Polar Express,” where is the train going?",["The North Pole","Whoville","Toyland","The South Pole"],null],
+[1,"How many sizes does the Grinch's heart grow?",["Three","Two","Five","Ten"],"It happens on Christmas morning, when the Whos sing anyway."],
+[1,"In “Elf,” what does Buddy pour on his spaghetti?",["Maple syrup","Ketchup","Chocolate milk","Hot sauce"],"He adds candy and marshmallows too."],
+[1,"In “Home Alone,” what does Kevin's mom realize she forgot on the plane?",["Kevin","The passports","The turkey","Her purse"],null],
+[1,"Where do the Whos live?",["Whoville","Bedford Falls","Christmas Town","Snowville"],null],
+[1,"In “Frosty the Snowman,” where does Frosty need to go so he won't melt?",["The North Pole","The beach","A big freezer","The mountains"],null],
+[1,"In “A Charlie Brown Christmas,” what kind of tree does Charlie Brown pick?",["A tiny, droopy real tree","A pink metal tree","A giant pine","A palm tree"],"Lucy wanted a big, shiny aluminum one."],
+[1,"In “Mickey's Christmas Carol,” who plays Ebenezer Scrooge?",["Scrooge McDuck","Donald Duck","Goofy","Pete"],"Mickey plays Bob Cratchit, and Goofy is Marley's ghost."],
+[1,"In “The Muppet Christmas Carol,” who plays Bob Cratchit?",["Kermit the Frog","Fozzie Bear","Gonzo","Animal"],"Miss Piggy plays his wife."],
+[1,"In “Elf,” who raised Buddy at the North Pole?",["Papa Elf","Santa","Mrs. Claus","A polar bear"],null],
+[1,"What color is the Grinch?",["Green","Blue","Red","Purple"],null],
+[1,"In “The Polar Express,” what drink do the kids get on the train?",["Hot chocolate","Eggnog","Lemonade","Apple cider"],"The waiters sing and dance while they serve it."],
+[1,"In “Elf,” which city does Buddy go to so he can find his dad?",["New York City","Chicago","Paris","Los Angeles"],null],
+[1,"Finish Buddy's line from “Elf”: “The best way to spread Christmas cheer is singing loud for all to…”",["Hear","See","Cheer","Share"],null],
+[1,"In “Rudolph the Red-Nosed Reindeer,” where do the unwanted toys live?",["The Island of Misfit Toys","Toyland","The Land of Lost Toys","The Toy Box"],null],
+[1,"Why does Santa ask Rudolph to guide his sleigh?",["The weather is too bad to see","Dasher is sick","His map is lost","The elves voted for it"],"Rudolph's nose lights the way."],
+[1,"Who wrote “How the Grinch Stole Christmas!”?",["Dr. Seuss","Charles Dickens","Roald Dahl","Eric Carle"],null],
+[1,"In “Home Alone,” what does Kevin put on the front steps to make the burglars slip?",["Water that freezes into ice","Marbles","Butter","Bubble bath"],null],
+[1,"In “The Grinch,” what does the Grinch dress up as to steal Christmas?",["Santa Claus","An elf","A reindeer","A snowman"],null],
+[1,"In “A Charlie Brown Christmas,” who explains what Christmas is all about?",["Linus","Lucy","Snoopy","Schroeder"],null],
+[1,"In “The Polar Express,” what does the boy pick as the first gift of Christmas?",["A bell from Santa's sleigh","A toy train","A puppy","A snow globe"],"Only people who believe can hear it ring."],
+[1,"In “Home Alone,” what do the two burglars call themselves?",["The Wet Bandits","The Snow Bandits","The Sneaky Santas","The Christmas Crooks"],"They leave the water running in every house they rob."],
+[1,"What is Frosty the Snowman's nose made of?",["A button","A carrot","A lump of coal","A pinecone"],"He has a corncob pipe too."],
+[1,"In “Elf,” what kind of animal says goodbye to Buddy as he leaves the North Pole?",["A narwhal","A penguin","A polar bear","A walrus"],"His name is Mr. Narwhal."],
+[1,"In “Elf,” what does Buddy say is his favorite?",["Smiling","Syrup","Snowballs","Singing"],null],
+[1,"Who says “Bah, humbug!” about Christmas?",["Ebenezer Scrooge","The Grinch","Jack Frost","Mr. Potter"],null],
+[1,"Finish the Grinch's thought: “Maybe Christmas doesn't come from a…”",["Store","Sleigh","Chimney","Stocking"],null],
+[1,"In “Home Alone,” what does Kevin order for dinner, “just for me”?",["A lovely cheese pizza","A big cheeseburger","Mac and cheese","A turkey dinner"],null],
+[1,"In “The Santa Clause,” how does Scott end up becoming Santa?",["He puts on Santa's suit","He wins a contest","He was born at the North Pole","He finds a magic hat"],null],
+[2,"In “Frosty the Snowman,” what's the first thing Frosty says?",["“Happy birthday!”","“Merry Christmas!”","“Brr, it's cold!”","“Let's play!”"],null],
+[2,"In “Rudolph the Red-Nosed Reindeer,” what's the Abominable Snow Monster called?",["The Bumble","The Grumble","Big Stomp","The Yeti"],"Once Hermey pulls out his teeth, he turns friendly."],
+[2,"In “A Christmas Story,” what does Ralphie want for Christmas?",["A Red Ryder BB gun","A sled","A bike","A toy train"],"Everyone warns him he'll shoot his eye out."],
+[2,"In “A Christmas Story,” what is the “major award” Ralphie's dad wins?",["A leg lamp","A bowling trophy","A turkey","A new car"],null],
+[2,"In “A Christmas Story,” what gets stuck to a frozen flagpole?",["Flick's tongue","Ralphie's mitten","Randy's scarf","Schwartz's nose"],"It was a triple-dog dare."],
+[2,"In “It's a Wonderful Life,” what's the name of George Bailey's guardian angel?",["Clarence","Gabriel","Henry","Walter"],"He's an Angel Second Class, still earning his wings."],
+[2,"In “It's a Wonderful Life,” what happens every time a bell rings?",["An angel gets his wings","Santa takes off","Someone falls in love","It starts to snow"],null],
+[2,"In “National Lampoon's Christmas Vacation,” what's the family's last name?",["Griswold","McCallister","Parker","Hobbs"],null],
+[2,"In “Christmas Vacation,” what does Clark plan to buy with his Christmas bonus?",["A swimming pool","A new car","A boat","A cabin"],null],
+[2,"In “Miracle on 34th Street,” which department store hires Kris Kringle as its Santa?",["Macy's","Gimbels","Bloomingdale's","Sears"],"He even sends shoppers to other stores to find the right toy."],
+[2,"In “Home Alone 2: Lost in New York,” which hotel does Kevin stay at?",["The Plaza","The Waldorf","The Ritz","The Hilton"],"He pays with his dad's credit card."],
+[2,"In “Elf,” where does Buddy get a job?",["Gimbels department store","A candy shop","The post office","A Christmas tree lot"],null],
+[2,"In “Elf,” who plays Jovie?",["Zooey Deschanel","Amy Adams","Anne Hathaway","Emma Stone"],null],
+[2,"In “The Santa Clause,” who plays Scott Calvin?",["Tim Allen","Steve Martin","Chevy Chase","Robin Williams"],null],
+[2,"In “The Nightmare Before Christmas,” what's Jack Skellington known as?",["The Pumpkin King","The Bone Lord","The Ghost Prince","The Scarecrow King"],null],
+[2,"In “The Nightmare Before Christmas,” what's the name of Jack's ghost dog?",["Zero","Boo","Spooky","Casper"],"His glowing nose lights the way, like Rudolph's."],
+[2,"In “Jingle All the Way,” what toy is Arnold Schwarzenegger's character desperate to buy?",["Turbo-Man","Buzz Lightyear","Robo-Cop","Captain Power"],null],
+[2,"In “Elf,” Buddy tells the department store Santa he sits on a throne of…",["Lies","Cookies","Shame","Candy"],null],
+[2,"Who plays the Grinch in the 2000 live-action “How the Grinch Stole Christmas”?",["Jim Carrey","Mike Myers","Eddie Murphy","Robin Williams"],null],
+[2,"In “Rudolph the Red-Nosed Reindeer,” what's the name of the doe who likes Rudolph?",["Clarice","Rosie","Holly","Dancer"],null],
+[2,"In “Rudolph the Red-Nosed Reindeer,” who tells the story?",["Sam the Snowman","Santa Claus","Hermey the Elf","Yukon Cornelius"],"He's voiced by Burl Ives."],
+[2,"In “The Polar Express,” what word ends up punched into the boy's ticket?",["BELIEVE","NOEL","JOY","SANTA"],null],
+[2,"In “The Muppet Christmas Carol,” who plays Ebenezer Scrooge?",["Michael Caine","Patrick Stewart","Jim Carrey","Kelsey Grammer"],"Patrick Stewart, Jim Carrey and Kelsey Grammer have all played a Scrooge too."],
+[2,"In “The Muppet Christmas Carol,” who plays Charles Dickens, the storyteller?",["Gonzo","Kermit","Fozzie","Statler"],"Rizzo the Rat tags along as himself."],
+[2,"Not counting Marley, how many ghosts visit Scrooge in “A Christmas Carol”?",["Three","Two","Four","Five"],"Christmas Past, Present and Yet to Come."],
+[2,"Who says “God bless us, every one!” in “A Christmas Carol”?",["Tiny Tim","Bob Cratchit","Scrooge","Marley's ghost"],null],
+[2,"In “Home Alone,” what's the name of Kevin's mean older brother?",["Buzz","Fuller","Jeff","Rod"],"Fuller is the cousin who's told to go easy on the Pepsi."],
+[2,"In “Home Alone,” which burglar does Joe Pesci play?",["Harry","Marv","Frank","Vinny"],"Daniel Stern plays Marv."],
+[2,"In “Christmas Vacation,” where does the squirrel come from?",["Inside the Christmas tree","The chimney","The attic","Cousin Eddie's RV"],null],
+[2,"In “Christmas Vacation,” what does Aunt Bethany accidentally wrap up as a present?",["Her cat","Her dentures","A fruitcake","Her purse"],"She also brings a Jell-O mold with cat food in it."],
+[2,"In “The Year Without a Santa Claus,” who are the two feuding weather brothers?",["Heat Miser and Snow Miser","Hot Shot and Cold Snap","Sunny and Frosty","Blaze and Blizzard"],null],
+[2,"In “Elf,” why does Buddy congratulate a New York coffee shop?",["Its sign says “World's best cup of coffee”","It gave him free syrup","It has an elf on the sign","It plays Christmas music"],null],
+[2,"In “Home Alone,” Kevin sees a photo of Buzz's girlfriend. What does he say?",["“Woof!”","“Gross!”","“Yikes!”","“Wow!”"],null],
+[2,"Which movie has the line “Son of a nutcracker!”?",["Elf","The Santa Clause","Jingle All the Way","Home Alone"],null],
+[2,"Which movie has the line “Keep the change, ya filthy animal”?",["Home Alone","Elf","Christmas Vacation","Jingle All the Way"],"It's from a gangster movie Kevin plays to scare off the pizza guy."],
+[2,"In “A Charlie Brown Christmas,” what job does Lucy give Charlie Brown?",["Director of the Christmas play","Tree decorator","Santa Claus","Choir leader"],null],
+[2,"In “Frosty the Snowman,” what's the name of the girl who becomes Frosty's friend?",["Karen","Cindy","Clara","Susie"],null],
+[2,"In “The Nightmare Before Christmas,” what does Jack call Santa?",["Sandy Claws","Mister Claus","Saint Nick","The Big Red Guy"],null],
+[2,"Who plays Santa in Netflix's “The Christmas Chronicles”?",["Kurt Russell","Tim Allen","Mel Gibson","Vince Vaughn"],"Goldie Hawn plays Mrs. Claus."],
+[2,"In “Home Alone 2,” who does Kevin make friends with in Central Park?",["The Pigeon Lady","A street-corner Santa","A hot dog vendor","A police horse"],null],
+[2,"Who voices the conductor in “The Polar Express”?",["Tom Hanks","Tim Allen","Jim Carrey","Robin Williams"],"He voices Santa and the hobo too."],
+[2,"In Netflix's “The Princess Switch,” who plays both Stacy and Lady Margaret?",["Vanessa Hudgens","Lindsay Lohan","Hilary Duff","Selena Gomez"],null],
+[2,"Which channel calls its holiday movie season “Countdown to Christmas”?",["Hallmark Channel","Lifetime","Disney Channel","Food Network"],null],
+[2,"Before her Hallmark Christmas movies, Candace Cameron Bure played D.J. Tanner on which show?",["Full House","Family Matters","Boy Meets World","Saved by the Bell"],null],
+[2,"In “The Nightmare Before Christmas,” where does Jack end up when he steps through a door in a tree?",["Christmas Town","Whoville","Toyland","Snowflake Valley"],"He's from Halloween Town."],
+[2,"In “Home Alone,” what does Old Man Marley carry around?",["A snow shovel","A cane","An axe","A lantern"],"Buzz says he's the “South Bend Shovel Slayer.” He turns out to be very kind."],
+[2,"In “A Christmas Story,” what does Aunt Clara send Ralphie?",["A pink bunny suit","A reindeer sweater","An elf costume","Earmuffs with bells"],null],
+[2,"In “A Christmas Story,” what ruins the family's Christmas turkey?",["The neighbor's dogs eat it","The oven catches fire","Randy drops it","The furnace blows up"],"They have Christmas dinner at a Chinese restaurant instead."],
+[2,"In “Elf,” Buddy says elves stick to four food groups: candy, candy canes, candy corns and…",["Syrup","Cookies","Gumdrops","Hot cocoa"],null],
+[2,"Who plays Clark Griswold in “Christmas Vacation”?",["Chevy Chase","Steve Martin","Tim Allen","Bill Murray"],null],
+[2,"Who wrote “A Christmas Carol”?",["Charles Dickens","Mark Twain","Jane Austen","Hans Christian Andersen"],null],
+[2,"Who plays Kevin in “Home Alone”?",["Macaulay Culkin","Elijah Wood","Jonathan Taylor Thomas","Haley Joel Osment"],null],
+[2,"Who plays George Bailey in “It's a Wonderful Life”?",["James Stewart","Cary Grant","Gregory Peck","Henry Fonda"],null],
+[2,"In “Rudolph the Red-Nosed Reindeer,” what's the name of the prospector looking for silver and gold?",["Yukon Cornelius","Klondike Pete","Sam the Snowman","Gold Rush Gus"],null],
+[3,"In “It's a Wonderful Life,” what's George Bailey's hometown?",["Bedford Falls","Pottersville","Hawkins","Stars Hollow"],"Without George, it turns into Pottersville."],
+[3,"In “It's a Wonderful Life,” who loses the $8,000?",["Uncle Billy","Mr. Potter","Clarence","Violet"],"Mr. Potter finds it and keeps it."],
+[3,"What year did “It's a Wonderful Life” come out?",["1946","1939","1952","1961"],null],
+[3,"In “Christmas Vacation,” what does Clark get instead of a Christmas bonus?",["A Jelly of the Month Club membership","A fruitcake","A gift card","A frozen turkey"],"Cousin Eddie calls it the gift that keeps on giving the whole year."],
+[3,"In “Christmas Vacation,” how many twinkle lights does Clark put on the house?",["25,000","10,000","2,500","100,000"],null],
+[3,"In “Christmas Vacation,” what's the name of Clark's boss?",["Frank Shirley","Henry Potter","Walter Hobbs","Ed Rooney"],null],
+[3,"In “A Christmas Story,” what does Ralphie's secret decoder ring message turn out to be?",["An ad for Ovaltine","A Christmas joke","A treasure map","A happy birthday wish"],null],
+[3,"In “A Christmas Story,” how does Mom get Randy to eat?",["She asks him to show how the piggies eat","She promises him a toy","She makes the spoon a train","She lets him eat under the table"],null],
+[3,"In “A Christmas Story,” what does the Old Man think “FRAGILE” on the crate means?",["That it must be Italian","That it's from France","That it breaks easily","That it's a secret code"],null],
+[3,"What year did “A Christmas Story” come out?",["1983","1976","1989","1994"],null],
+[3,"What year did “Home Alone” come out?",["1990","1987","1993","1996"],null],
+[3,"What year did “Elf” come out?",["2003","1999","2006","2009"],null],
+[3,"In “Home Alone,” what's the name of the pizza place?",["Little Nero's","Pizza Palace","Tony's","Big Mario's"],null],
+[3,"In “Home Alone,” who gives Kevin's mom a ride home?",["A polka band","A truck driver","Santa Claus","An airline pilot"],"John Candy plays Gus Polinski of the Kenosha Kickers."],
+[3,"In “Home Alone,” what does Kevin ask the store clerk about his toothbrush?",["If it's approved by the American Dental Association","If it comes in blue","If it's on sale","If it glows in the dark"],null],
+[3,"In “Home Alone,” what's the name of the gangster movie Kevin watches?",["Angels with Filthy Souls","Gangsters on Ice","Bad Guys Wear Black","The Dirty Rats"],null],
+[3,"In the 1947 “Miracle on 34th Street,” what convinces the court that Kris Kringle is Santa?",["The post office delivers Santa's mail to him","He flies a sleigh into court","His beard is real","Rudolph shows up"],"In the 1994 remake, it's “In God We Trust” on a dollar bill."],
+[3,"Who plays Kris Kringle in the original 1947 “Miracle on 34th Street”?",["Edmund Gwenn","James Stewart","Bing Crosby","Richard Attenborough"],"He won an Oscar for it. Richard Attenborough played Kris in the 1994 remake."],
+[3,"Which singer stars in “White Christmas” (1954)?",["Bing Crosby","Frank Sinatra","Dean Martin","Nat King Cole"],"He first sang the song in the 1942 movie “Holiday Inn.”"],
+[3,"In “The Santa Clause,” what's the name of the head elf?",["Bernard","Judy","Jingle","Ming Ming"],"Judy is the elf who makes the perfect hot cocoa."],
+[3,"In “The Santa Clause,” what's Scott's son's name?",["Charlie","Kevin","Ralphie","Michael"],null],
+[3,"In “The Santa Clause,” the card in Santa's suit says the reindeer will…",["Know what to do","Fly you home","Need carrots","Find the next house"],null],
+[3,"In the Dr. Seuss book, Cindy-Lou Who is “not more than…”",["Two","Five","Seven","Ten"],null],
+[3,"Who narrates the 1966 cartoon “How the Grinch Stole Christmas!”?",["Boris Karloff","Burl Ives","James Stewart","Orson Welles"],"He voices the Grinch too, but someone else sings “You're a Mean One, Mr. Grinch.”"],
+[3,"Who voices the Grinch in the 2018 animated “The Grinch”?",["Benedict Cumberbatch","Jim Carrey","Tom Hiddleston","Hugh Grant"],null],
+[3,"In the 2018 “The Grinch,” what's the name of the big reindeer the Grinch tries to use?",["Fred","Max","Rudy","Bruce"],"Fred goes home to his family, so Max pulls the sleigh."],
+[3,"In “Gremlins,” which of these is NOT one of the rules for a mogwai?",["Never give it candy","Never get it wet","Keep it out of bright light","Never feed it after midnight"],null],
+[3,"In “Klaus,” what's the name of the postman?",["Jesper","Hans","Mogens","Olaf"],"Mogens is the ferryman."],
+[3,"In “Klaus,” what's the name of the grumpy town Jesper is sent to?",["Smeerensburg","Snowberg","Frostvik","Klausburg"],null],
+[3,"In “Elf,” who plays Papa Elf?",["Bob Newhart","Ed Asner","Dick Van Dyke","Billy Crystal"],"Ed Asner plays Santa."],
+[3,"In “Elf,” what's the name of Buddy's real dad?",["Walter Hobbs","Walter White","Frank Shirley","George Bailey"],"He's played by James Caan."],
+[3,"In “Elf,” what company does Buddy's dad work for?",["Greenway Press","Hobbs & Sons","Gimbels Books","Manhattan Toys"],null],
+[3,"In “Christmas Vacation,” what's the name of Cousin Eddie's dog?",["Snots","Rex","Max","Bubba"],null],
+[3,"Who plays Frank Cross, the TV boss who gets the Scrooge treatment in “Scrooged”?",["Bill Murray","Chevy Chase","Steve Martin","Dan Aykroyd"],null],
+[3,"Who wrote the book “The Polar Express”?",["Chris Van Allsburg","Dr. Seuss","Maurice Sendak","Eric Carle"],"He also wrote “Jumanji.”"],
+[3,"In “A Charlie Brown Christmas,” what does Lucy want for Christmas?",["Real estate","A puppy","A piano","A new coat"],null],
+[3,"In “Rudolph the Red-Nosed Reindeer,” which of these lives on the Island of Misfit Toys?",["A Charlie-in-the-Box","A singing teddy bear","A rocking horse with wings","A doll made of snow"],"So do a train with square wheels and a bird that swims."],
+[3,"Who plays Santa's daughter in Disney's “Noelle”?",["Anna Kendrick","Kristen Bell","Emma Stone","Rebel Wilson"],null],
+[3,"Which Christmas classic flopped in theaters, then became a favorite once TV stations played it every year?",["It's a Wonderful Life","Home Alone","Elf","The Santa Clause"],"Stations could show it for free after its copyright ran out in the 1970s."],
+[3,"In Netflix's “A Christmas Prince,” what country is Prince Richard from?",["Aldovia","Genovia","Belgravia","Montenaro"],"Genovia is from “The Princess Diaries,” and Belgravia is from “The Princess Switch.”"],
+[3,"In “Jingle All the Way,” who plays the mailman who's after the same toy?",["Sinbad","Chris Rock","Eddie Murphy","Martin Lawrence"],null],
+[3,"In “Jingle All the Way,” what's Arnold Schwarzenegger's character's name?",["Howard Langston","Scott Calvin","Clark Griswold","Frank Shirley"],null],
+[3,"Who plays Cindy Lou Who in the 2000 live-action “The Grinch”?",["Taylor Momsen","Dakota Fanning","Abigail Breslin","Mara Wilson"],null],
+[3,"In “Christmas with the Kranks,” how do Luther and Nora plan to skip Christmas?",["With a Caribbean cruise","By moving to Florida","By sleeping all December","With a ski trip"],null],
+[3,"In “The Princess Switch,” what brings Stacy to Belgravia?",["A baking competition","A royal wedding","A ski trip","A job interview"],null]
+];
+const TV_SETS={kids:["🧒","Kids","Easy ones",[1]],family:["🎄","Family","A mix",[1,2,3]],buffs:["🎬","Movie buffs","Hard ones",[2,3]]};
+const tqKey=q=>{let h=5381;for(let i=0;i<q[1].length;i++)h=(h*33^q[1].charCodeAt(i))>>>0;return h.toString(36)};
+const TQK=new Map(TQ.map(q=>[tqKey(q),q]));
+// p: players' names. qs: the questions dealt, {k: key, o: answer order}. at: the one on screen; shown: its answer
+// is showing. got[i]: who got question i (indexes into p). used: questions already asked on this phone.
+let TV={p:[],set:"family",n:10,qs:[],at:0,shown:false,got:[],used:[],done:false};
+try{const d=JSON.parse(localStorage.getItem("hmbTv")||"null");if(d&&Array.isArray(d.p)&&Array.isArray(d.qs))TV=Object.assign(TV,d)}catch(e){}
+// A game saved before a question was taken out of the list can't be resumed.
+if(!TV_SETS[TV.set])TV.set="family";
+if(TV.qs.some(q=>!TQK.has(q.k)))Object.assign(TV,{qs:[],at:0,shown:false,got:[],done:false});
+const tvStore=()=>{try{localStorage.setItem("hmbTv",JSON.stringify(TV))}catch(e){}};
+const trivia=makeSheet("trivia","tvBtn");
+const tvScore=i=>TV.got.reduce((s,g)=>s+(Array.isArray(g)&&g.includes(i)?1:0),0);
+// n questions of level l that nobody on this phone has been asked yet; once they run out, the level starts over.
+function tvPick(l,n,have){
+  const pool=TQ.filter(q=>q[0]===l&&!have.has(tqKey(q)));
+  let fresh=pool.filter(q=>!TV.used.includes(tqKey(q)));
+  if(fresh.length<n){const ks=new Set(pool.map(tqKey));TV.used=TV.used.filter(k=>!ks.has(k));fresh=pool}
+  return shuffle(fresh.slice()).slice(0,n);
+}
+// A mix deals the same number from each level, easy ones first (10 for the family: 3 easy, 4 medium, 3 hard).
+// Skipping a question swaps in another of the same level.
+function tvDeal(n,level){
+  const lv=level?[level]:TV_SETS[TV.set][3],have=new Set(TV.qs.map(q=>q.k));let pick=[];
+  lv.forEach((l,i)=>{pick=pick.concat(tvPick(l,Math.round(n*(i+1)/lv.length)-Math.round(n*i/lv.length),have))});
+  return pick.map(q=>{const k=tqKey(q);if(!TV.used.includes(k))TV.used.push(k);return{k,o:shuffle([0,1,2,3])}});
+}
+// Everyone in tonight's bingo game who's here, by the names on their chips.
+function gameNames(){try{return players().filter(p=>!p.away&&(!p.me||myName())).map(p=>p.n)}catch(e){return []}}
+function tvAddName(){
+  const i=$("tvName");if(!i)return;const n=clean(i.value).slice(0,20);if(!n)return;
+  const dup=TV.p.find(x=>x.toLowerCase()===n.toLowerCase());
+  if(dup){toast(`${dup} is already playing.`);i.value="";return}
+  if(TV.p.length>=12){toast("That's the most players for one game.");return}
+  TV.p.push(n);i.value="";
+}
+function tvStart(){TV.qs=tvDeal(TV.n);TV.at=0;TV.shown=false;TV.got=[];TV.done=false;tvStore();tvRender(true)}
+function tvFinish(){TV.done=true;tvStore();tvRender(true);buzz([30,50,30,50,120]);setTimeout(()=>{globe.shake(1);confetti(48)},250)}
+let tvArm=0;
+function tvRender(focus){
+  const b=$("tvBody");let h="";
+  if(!TV.qs.length){
+    const more=gameNames().filter(n=>!TV.p.includes(n));
+    h=`<p class="tv-lede">Read each question out loud. Whoever gets it right scores a point.</p>
+<h3>Who's playing?</h3>
+<div class="tv-pl">${TV.p.map((n,i)=>`<span>${esc(n)}<button class="x" type="button" data-rm="${i}" aria-label="Take ${esc(n)} out">×</button></span>`).join("")}</div>
+<form class="row" id="tvAdd"><input type="text" id="tvName" maxlength="20" placeholder="${TV.p.length?"Add another player or team":"Add a player or team"}" autocomplete="off" aria-label="Player or team name" enterkeyhint="done"><button class="btn" type="submit">Add</button></form>
+${more.length?`<button class="linkbtn tv-all" id="tvAll" type="button">Add everyone in this game (${more.length})</button>`:""}
+${TV.p.length?"":`<p class="note">No names? You'll play together as one team.</p>`}
+<h3>Questions</h3>
+<div class="seg" role="group" aria-label="Questions">${Object.entries(TV_SETS).map(([k,s])=>`<button type="button" data-set="${k}" aria-pressed="${TV.set===k}"><span aria-hidden="true">${s[0]}</span><br>${s[1]}<small>${s[2]}</small></button>`).join("")}</div>
+<h3>How many?</h3>
+<div class="seg" role="group" aria-label="How many questions">${[10,20].map(n=>`<button type="button" data-n="${n}" aria-pressed="${TV.n===n}">${n} questions</button>`).join("")}</div>
+<button class="btn gold tv-go" id="tvGo" type="button">Start trivia</button>`;
+  }else if(TV.done){
+    const sc=TV.p.map((n,i)=>({n,s:tvScore(i)})).sort((a,b)=>b.s-a.s),top=sc[0].s,win=sc.filter(x=>x.s===top),of=TV.qs.length;
+    const medal=["🥇","🥈","🥉"];let rank=0;
+    const rows=sc.map((x,i)=>{if(i&&x.s<sc[i-1].s)rank=i;return `<li${x.s===top?' class="top"':""}><span aria-hidden="true">${medal[rank]||""}</span><em>${esc(x.n)}</em><b>${x.s}</b></li>`}).join("");
+    const solo=TV.p.length===1,tie=win.length>1&&top>0;
+    const head=solo?`${top} out of ${of}!`:!top?"Nobody scored!":tie?"It's a tie!":`${esc(win[0].n)} wins!`;
+    const sub=solo?(top>=of*.8?"Christmas movie experts.":top>=of/2?"Not bad at all!":"Time for a movie marathon."):!top?"Time for a movie marathon.":tie?`${win.map(x=>esc(x.n)).join(" and ")}, with ${top} each`:`${top} out of ${of} right`;
+    h=`<div class="tv-win"><span aria-hidden="true">🏆</span><p class="big" id="tvH" tabindex="-1">${head}</p><p>${sub}</p></div>
+${solo?"":`<ol class="tv-board">${rows}</ol>`}
+<div class="tv-acts"><button class="btn" id="tvDone" type="button">Done</button><button class="btn gold" id="tvAgain" type="button">Play again</button></div>`;
+  }else{
+    const q=TV.qs[TV.at],Q=TQK.get(q.k),n=TV.qs.length,got=TV.got[TV.at]||[],solo=TV.p.length===1;
+    h=`<div class="tv-head"><p class="kicker">Question ${TV.at+1} of ${n}</p><small>${["","Easy","Medium","Hard"][Q[0]]} <span aria-hidden="true">${"❄".repeat(Q[0])}</span></small></div>
+<div class="tv-bar" aria-hidden="true"><i style="width:${(TV.at+(TV.shown?1:0))/n*100}%"></i></div>
+<p class="tv-q" id="tvH" tabindex="-1">${esc(Q[1])}</p>
+<ol class="tv-opts${TV.shown?" shown":""}">${q.o.map((o,i)=>`<li${o===0?' class="ok"':""}><b aria-hidden="true">${"ABCD"[i]}</b><span>${esc(Q[2][o])}${TV.shown&&o===0?'<span class="sr"> (right answer)</span>':""}</span></li>`).join("")}</ol>`;
+    if(!TV.shown){
+      h+=`<button class="btn gold tv-go" id="tvShow" type="button">Show the answer</button>
+<div class="tv-low"><button class="linkbtn" id="tvSkip" type="button">Skip this one</button><button class="linkbtn" id="tvEnd" type="button">End game</button></div>
+${solo?"":`<p class="tv-sc">${TV.p.map((nm,i)=>`${esc(nm)} <b>${tvScore(i)}</b>`).join(" · ")}</p>`}`;
+    }else{
+      h+=`${Q[3]?`<p class="tv-fact"><b>Fun fact:</b> ${esc(Q[3])}</p>`:""}
+<h3>${solo?"Did you get it?":"Who got it right? Tap them"}</h3>
+<div class="tv-who">${TV.p.map((nm,i)=>`<button type="button" data-i="${i}" aria-pressed="${got.includes(i)}">${esc(solo?"We got it!":nm)}<i>${tvScore(i)}</i></button>`).join("")}</div>
+<button class="btn gold tv-go" id="tvNext" type="button">${TV.at+1<n?"Next question":"See who won"}</button>
+<div class="tv-low"><span></span><button class="linkbtn" id="tvEnd" type="button">End game</button></div>`;
+    }
+  }
+  b.innerHTML=h;tvArm=0;
+  if(focus){b.scrollTop=0;const f=$("tvH");if(f)setTimeout(()=>f.focus({preventScroll:true}),80)}
+}
+$("tvBody").addEventListener("submit",e=>{e.preventDefault();tvAddName();tvStore();tvRender();const i=$("tvName");if(i)i.focus()});
+$("tvBody").addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t||t.type==="submit")return;const d=t.dataset;
+  if(d.rm!=null){TV.p.splice(+d.rm,1);tvStore();tvRender();return}
+  if(t.id==="tvAll"){for(const n of gameNames())if(!TV.p.includes(n)&&TV.p.length<12)TV.p.push(n);tvStore();tvRender();return}
+  if(d.set){TV.set=d.set;tvStore();tvRender();return}
+  if(d.n){TV.n=+d.n;tvStore();tvRender();return}
+  if(t.id==="tvGo"){tvAddName();if(!TV.p.length)TV.p=["Everyone"];tvStart();return}
+  if(t.id==="tvShow"){TV.shown=true;TV.got[TV.at]=TV.got[TV.at]||[];tvStore();tvRender();buzz(15);const ok=$("tvBody").querySelector(".tv-opts .ok");if(ok&&!calm)ok.classList.add("pop");return}
+  if(t.id==="tvSkip"){const r=tvDeal(1,TQK.get(TV.qs[TV.at].k)[0]);if(!r.length){toast("That's every question at this level!");return}TV.qs[TV.at]=r[0];tvStore();tvRender(true);return}
+  if(d.i!=null){const i=+d.i,g=(TV.got[TV.at]||[]).slice(),k=g.indexOf(i);if(k<0)g.push(i);else g.splice(k,1);TV.got[TV.at]=g;tvStore();tvRender();buzz(8);return}
+  if(t.id==="tvNext"){TV.got[TV.at]=TV.got[TV.at]||[];if(TV.at+1<TV.qs.length){TV.at++;TV.shown=false;tvStore();tvRender(true)}else tvFinish();return}
+  if(t.id==="tvEnd"){
+    if(Date.now()-tvArm>3000){tvArm=Date.now();t.textContent="Tap again to end";return}
+    // End now: the questions with an answer showing count, the rest are dropped.
+    const k=TV.at+(TV.shown?1:0);
+    if(!k){Object.assign(TV,{qs:[],at:0,shown:false,got:[],done:false});tvStore();tvRender(true);return}
+    TV.qs=TV.qs.slice(0,k);TV.got=TV.got.slice(0,k);TV.at=k-1;tvFinish();return}
+  if(t.id==="tvAgain"){tvStart();return}
+  if(t.id==="tvDone"){Object.assign(TV,{qs:[],at:0,shown:false,got:[],done:false});tvStore();trivia.close();setTimeout(tvRender,400);return}
+});
+function tvOpen(){if(!TV.qs.length&&!TV.p.length)TV.p=gameNames().slice(0,12);tvRender(true);trivia.open()}
+$("tvBtn").onclick=tvOpen;
+$("tvBtn2").onclick=tvOpen;
 
 function toggleR(){S.rmode=!S.rmode;if(S.marks.filter(Boolean).length<=1){deal()}else{save();render()}toast(S.rmode?"R mode on. Spicy squares unlocked.":"R mode off. Back to family-friendly.")}
 // R mode has no visible switch: press and hold the title for 3 seconds.

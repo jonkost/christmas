@@ -3,7 +3,8 @@
 A multiplayer bingo game for watching cheesy holiday TV movies. Every player
 gets their own random card; the game code shares tonight's pattern, scores,
 house squares, the X-Mas vote and the movie itself: its title, a "Christmas"
-counter and everyone's rating.
+counter and everyone's rating. It also has Christmas movie trivia for the
+family, and the whole page is a snow globe.
 
 One static file, no build step: [index.html](index.html), plus three images:
 `free.png` (the gift on the free space), `stamp.png` (the tree stamp on marked
@@ -122,6 +123,49 @@ starts a new movie at zero; **Same movie? Just fix the title** keeps them.
 movie with no title change or count for 4 hours is over, so the next night
 starts fresh.
 
+## Christmas trivia
+
+The **Trivia** tag hanging from the lights at the top of the page (or
+**Trivia** in the lock menu) opens family trivia about Christmas movies. One
+phone runs it: read each question and its four choices out loud, tap **Show the
+answer**, then tap everyone who got it right. Each right answer is a point.
+
+- **Who's playing**: type names, or tap **Add everyone in this game** for the
+  players in tonight's bingo game. Teams work too. With no names, the family
+  plays as one team.
+- **Questions**: **Kids** (easy only), **Family** (a mix that goes from easy to
+  hard; 10 questions are 3 easy, 4 medium and 3 hard) or **Movie buffs**
+  (medium and hard). Pick 10 or 20.
+- There are 133 questions: 34 easy, 54 medium and 45 hard, from classics like
+  "It's a Wonderful Life" and "Rudolph" to "Elf", "Klaus" and Hallmark and
+  Netflix movies. Many come with a fun fact after the answer.
+- **Skip this one** swaps in another question of the same level. **End game**
+  (tap twice) goes to the scores.
+- The winner gets a trophy, confetti and a shake of the snow globe. **Play
+  again** keeps the players and deals new questions.
+
+A phone doesn't repeat a question until it has asked every question at that
+level. Scores and the game in progress stay on that phone, so closing the
+trivia or the page picks up where you left off. Nothing is shared with the
+other phones, and trivia needs no database rules.
+
+## Snow globe
+
+Snow falls behind everything, and the page is a snow globe: shake it and the
+snow swirls around the screen, big flakes drift over everything, and it slowly
+settles. It gets shaken by:
+
+- tapping the little snow globe hanging from the lights (which also opens its
+  settings),
+- a bingo or a trivia winner,
+- shaking the phone, once **Shake your phone to stir it** is on. iPhones ask
+  for permission first, so it starts off there and on other phones that ask.
+
+The settings (in the snow globe sheet, or **Snow globe** in the lock menu) are
+per phone: **Blizzard** (the default), **Light** or **Off**. Phones set to
+reduce motion get still snow and no swirl. Like the lights, the snow pauses
+after 90 seconds without a touch, to save battery during the movie.
+
 ## Cards and decks
 
 **All cards & decks** (step 4) lists every deck. Switch a whole deck on or off,
@@ -225,7 +269,9 @@ the page never adds a nameless "Player" to the scoreboard.
 Local state (card, marks, pattern, setup step, lock, game code, cards switched
 off, custom decks, the last new game answered in each game code, and which
 newer game the phone moved on to from each old one) is saved in
-`localStorage` under `hmb1`.
+`localStorage` under `hmb1`. Trivia (players, the game in progress and the
+questions already asked) is under `hmbTv`, and the snow settings are under
+`hmbFx`.
 
 ## R mode
 
@@ -256,6 +302,8 @@ with everyone in the game code regardless of R mode.
 - [ ] Closing one phone's tab marks that player "(away)"
 - [ ] **Start a new game** on one phone pops up "New game!" on the other; **Get my fresh card** clears its marks
 - [ ] **Start a new game** with a new code moves the other phone over with **Join**
+- [ ] Tapping the snow globe up top swirls the snow; with **Shake your phone to stir it** on, shaking the phone does too
+- [ ] A trivia game of 10 runs from setup to the winner, and closing the page halfway picks up at the same question
 
 ## Known limits
 
